@@ -12,32 +12,25 @@ MACRO = TMEAS
 # -------------------------------------------------------
 TRANSIENT_MACROS = \
 	AVERINVxT \
-	MULTIPLE_COSTS_WxT \
 	INV_DIST \
-	CORRHxT \
-	CORRWxT \
+	CORRxT \
 	CLUSTERSxT \
 	CLUSTERS_DISTxT \
-	INV_LDIL_DISTxT \
-	LARGESTCL_INVDIST \
-	HIST_PAIRS \
-	ISOLATED_HOSTS_INVxT \
 	NUMHEVENTSxT \
-	DIFBACOMPxT \
 	SAVE_CONFIG \
+	LCDIVERSxT \
 	
 EQUILIBRIUM_MACROS = \
 	AVINVxRH \
 	AVINVxGH \
-	AVINVxMB \
+	AVINVxHT \
 	AVINVxMH \
 	AVINVxCOST \
 	AVINVxPlr \
 	RHxMHxAVINV \
 	MHxPLRxAVINV \
-	COSTxMBxAVINV \
+	COSTxHTxAVINV \
 	COSTxPLRxAVINV \
-	INVDISTCLxPLR \
 
 # -------------------------------------------------------
 #  Compiler and flags
@@ -66,7 +59,7 @@ endif
 # -------------------------------------------------------
 #  Source files and object files
 # -------------------------------------------------------
-CORE = core/init.c core/evo.c core/measures.c core/tools.c core/randgen_ufrgs.c core/bac.c globals.c
+CORE = core/init.c core/evo.c core/measures.c core/tools.c core/randgen_ufrgs.c core/bac.c globals.c core/errordealer.c
 
 SRCS = main.c $(CORE)
 

@@ -1,24 +1,41 @@
 #ifndef EVO_H
 #define EVO_H
 /****************************************************************
-*     calculates the accumulated investment in host @index      *
+*           Host reproduction rate function                     *
 *****************************************************************/
-double calcAcumInvest(int index);
-/********************************************************
-*       Set host birth-death rates without any spatial  *
-*       characteristics                                 *
-*********************************************************/
-void setPureHostBDRates(Event *event);
-/********************************************************
-*       Set the spatial of the host rates:              *
-*       -include migration rates                        *
-*       -multiply birth rates by a step funcion of the  *
-*       density of empty sites in the neighborhood of   *
-*       each host                                       *
-*********************************************************/
-void setHostRatesSpatialEv(Event *event,Event *mevent);
+double setHBrate(int id,double a,double b);
 /****************************************************************
-*       set cumulative rates for host events        		*
+*           Host death rate function                            *
+*****************************************************************/
+double setHDrate(int id,double a);
+/****************************************************************
+*           Probability of more than 1 host event in a          *
+*           host time step (poisson distribution)               *
+*****************************************************************/
+double prob2EventsDth(double maxprob,double dt);
+/****************************************************************
+*     calculate microbial types frequencies for a given group   *
+*     Imputs:                                                   *
+*     -group[]: list of hosts in group considered               *
+*     -ng: group size                                           *
+*     -mfreq[]: list of the microbial types frequencies in the  *
+*     group                                                     *
+*****************************************************************/
+void calcMicrFreqGroup(int ng,int *group,double *mfreq);
+/************************************************************
+*       Set host birth and death rates                      *
+************************************************************/
+void updateHostVariables(void);
+/********************************************************
+*       Set host birth and death rates 			        *
+*********************************************************/
+void setHostBDRates(Event *event);
+/****************************************************************
+*               set host migration rates                        *
+*****************************************************************/
+void setHostMigRates(Event *mevent);
+/****************************************************************
+*       set cumulative rates for host events        		    *
 *****************************************************************/
 void setCumulativeRates(Event *event);
 /****************************************************************
@@ -57,20 +74,19 @@ double gillespieTime(double sumprob);
 *      Adjust host time step: the probability of  *
 *      2 host events in a host timestep os <0.01  *
 ***************************************************/
-double adjustTimeStep(double maxprob);
+int adjustTimeStep(double maxprob);
 /****************************************************************
- *      Returns the number of host time steps per bacteria      *
- *      time step                                               *
- ****************************************************************/
-int hostNTSPerBacNTS(Event *event);
-/****************************************************************
-*       Update group vacancy frequency centered on site @idh    *
-*       due to a change in its state:                           *
-*       if site @idh is occupied, means there was a decrease    *
-*       in the number of empty sites in the group, otherwise,   *
-*       there was an increase.                                  *
+*   Update the frequency of empty sites of the neighborhood     *
+*   of a node after a change in the node's state (due to birth  *
+*   or death events)                                            *
 *****************************************************************/
-void updateEmptySpaceGrFreq(int idh);
+void updateEmptySpacesAfterBD(int idh);
+/****************************************************************
+*   Update both the frequency of empty sites and the            *
+*   reproduction rate of the nodes affected                     *
+*   by an exchange of places during a host migration event      *
+*****************************************************************/
+ void updateEmptySpacesAfterMig(int id1, int id2,Event *event);
 /****************************************************************************************
 *       Choose a site to migrate within a specific connection distance                  *
 *****************************************************************************************/
@@ -107,16 +123,12 @@ int chooseMigSite(int idm,int rmig);
 *               neighborhood has to be larger than 0.           *
 *****************************************************************/
 int longRangeMigSite(int idm,int rmig,int rmin);
-/****************************************************************
-*       Kill hosts that have a microbiome extremely low         *
-*****************************************************************/
-void killHostWithoutMicr(void);
 /************************************************
 *       Dynamics for host migration events      *
 *       that happen in a Dt_ref (=microbial     *
 *       time step)                              *
 *************************************************/
-void hostMigrationDynamics(int dnumsteps,Event *mevent);
+int hostMigrationDynamics(int dnumsteps,Event *mevent,Event *event);
 /****************************************************************
 *       Host Layer Evolution (for a time interval=Dt_ref) for   *
 *       the complete graph version                              *

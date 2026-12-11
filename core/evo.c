@@ -10,107 +10,213 @@
 #include"measures.h"
 
 /****************************************************************
-*     calculates the accumulated investment in host @index      *
-*     (related to host birth rate)                              *
+*           Host reproduction rate function                    *
 *****************************************************************/
-double calcAcumInvest(int index){
-        int j;
-	double cinv,fneg,kbac=spar->kbac;
+double setHBrate(int id,double a,double b){
 
-        cinv=0.;
+    #if (NETWORK==0)
+    return (a*(1.+b*sw[id]/spar->micr[id]));
+    #else
+    if(rho_e[id]>0.){
+        return (a*(1.+b*sw[id]/spar->micr[id]));
+    }else{
+        return 0.;
+    }
+    #endif
+}
+/****************************************************************
+*           Host death rate function                            *
+*****************************************************************/
+double setHDrate(int id,double a){
 
-	if(host[index]==1){
-		for(j=0; j<TYPES; ++j){
-			cinv+=bac[index*TYPES+j]*spar->inv[j]/kbac;
+    if(host[id]!=0){
+        return (a*listh->usize);
+    }else{
+        return 0.;
+    }
+}
+/****************************************************************
+*           Probabillity of more than 1 host event in a         *
+*           host time step                                      *
+*****************************************************************/
+double prob2EventsDth(double maxprob,double dt){
+    return (1.-exp(-maxprob*dt)*(maxprob*dt+1.));
+}
+/****************************************************************
+*     calculate microbial types frequencies for a given group	*
+*     Imputs:							                        *
+*     -group[]: list of hosts in group considered		        *
+*     -ng: group size						                    *
+*     -mfreq[]: list of the microbial types frequencies in the 	*
+*     group							                            *
+*****************************************************************/
+void calcMicrFreqGroup(int ng,int *group,double *mfreq){
+	int i,j,pos;
+	double ntot;
+
+	ntot=0.;
+	for(j=0; j<TYPES; ++j){
+		mfreq[j]=0.;
+		for(i=0; i<ng; ++i){
+			pos=group[i];//network position id of the i-th host in the list
+			mfreq[j]+=bac[pos*TYPES+j];
+			ntot+=bac[pos*TYPES+j];
 		}
 	}
 
-        return cinv;
+	for(j=0; j<TYPES; ++j){
+		mfreq[j]/=ntot;
+	}	
+
+	return;
 }
-/********************************************************
-*       Set host birth, death and migration rates       *
-*********************************************************/
-void setIndividualHostRates(Event *event,Event *mevent){
-        int i,idh,nh;
-	int gh=spar->gh;
-	int kh=spar->kh;
-	double *w,averagew,ntot,aver_rhoe;
-	double beta=Beta;
+/************************************************************
+*       Update Host Layer Variables                         *
+*************************************************************/
+void updateHostVariables(void){
+	int i,idh,nh;
+
+	nh=listh->usize;
+
+	if(!arehostvarsuptodate){
+		mdaver->allmicr=0.;
+		mdaver->wsys=0.;
+		mdaver->averwi=0.;
+		#if (NETWORK!=0)
+		mdaver->averhoe=0.;
+		#endif
+		mdaver->nhosts=nh;
+
+		for(i=0; i<nh; ++i){
+			idh=listh->vec[i];
+			mdaver->allmicr+=spar->micr[idh];
+            mdaver->wsys+=sw[idh];
+            mdaver->averwi+=sw[idh]/spar->micr[idh];
+			#if (NETWORK!=0)
+			mdaver->averhoe+=rho_e[idh];
+			#endif
+		}
+            
+        mdaver->wsys/=mdaver->allmicr;
+        mdaver->averwi/=(double)mdaver->nhosts;
+		#if (NETWORK!=0)
+		mdaver->averhoe/=(double)mdaver->nhosts;
+		#endif
+		arehostvarsuptodate=1;
+    }
+
+	return;
+}
+/************************************************************
+*       Update host birth and death rate   		            *
+************************************************************/
+/************************************************************
+*       Set host birth and death rates   		            *
+************************************************************/
+void addTimeAverages(void){
+
+    taver->tnhosts+=(double)mdaver->nhosts;
+    taver->twsys+=mdaver->wsys;
+    taver->taverwi+=mdaver->averwi;
+    taver->tallmicr+=mdaver->allmicr;
+    #if (NETWORK>0)
+    taver->taverhoe+=mdaver->averhoe;
+    #endif
+
+	++taver->nta;
+
+	return;
+}
+/************************************************************
+*       Set host birth and death rates   		            *
+************************************************************/
+void setHostBDRates(Event *event){
+    int i,idh,nh;
+	double b_cte,d_cte;
 	double sb=Sb;
-	double sd=Sd;
 
 	nh=listh->usize;//number of hosts
 
-        event->sizeE=(2*nh);//# of possible host events (birth or death for each host)
+	b_cte=Beta/(double)spar->gh;//reproduction constant
+	d_cte=setHDrate(listh->vec[0],(b_cte/((double)spar->kh)));
 
-	if(event->ratesE){
-		free(event->ratesE);
-		event->ratesE=NULL;
-	}
-	event->ratesE=(double *)calloc(event->sizeE,sizeof(double));
+    event->sizeE=(2*nh);//# of possible host events (birth or death for each host)
+//	if(event->ratesE){
+		
+    free(event->ratesE);
+    event->ratesE=NULL;
+//	}
+	event->ratesE=(double *)malloc(sizeof(double)*event->sizeE);
 	if(!event->ratesE){
 		printf("It wasn't possible to allocate memory for vector event->ratesE.\n");
 		exit(1);
 	}	
+	updateHostVariables();
 
-	w=(double *)calloc(nh,sizeof(double));
-        //birth and death events
-	averagew=0.;
-	ntot=0.;
-	aver_rhoe=0.;
+    //birth and death events
 	for(i=0; i<nh; ++i){
 		idh=listh->vec[i];
-		w[i]=calcAcumInvest(idh);
-		averagew+=w[i];
-		ntot+=spar->micr[idh];
-		aver_rhoe+=rho_e[idh];
-		event->ratesE[i]=(double)beta*(1.+sb*w[i])/gh;
-		event->ratesE[i+nh]=beta*(1.-sd*w[i])*nh/((double)kh*gh);//death events
+        event->ratesE[i]=setHBrate(idh,b_cte,sb);
+        //death rate
+		event->ratesE[i+nh]=d_cte;
 	}
-	aver_rhoe/=(double)nh;
-	averagew/=ntot;
-#if (NETWORK!=0)
+
+    return;
+}
+/****************************************************************
+*  		set host migration rates			                    *
+*****************************************************************/
+void setHostMigRates(Event *mevent){
+    int i,nh;
+	double mig_cte;
+
+	nh=listh->usize;//number of hosts
+	mig_cte=spar->mh*Beta/(double)spar->gh;
+	
 	mevent->sizeE=nh;
-	if(mevent->ratesE){
+//	if(mevent->ratesE){
 		free(mevent->ratesE);
 		mevent->ratesE=NULL;
-	}
-	mevent->ratesE=(double *)calloc(mevent->sizeE,sizeof(double));
+//	}
+	mevent->ratesE=(double *)malloc(sizeof(double)*mevent->sizeE);
 	if(!mevent->ratesE){
 		printf("It wasn't possible to allocate memory for mevent->ratesE.\n");
 		exit(1);
 	}
-	for(i=0; i<nh; ++i){
-		idh=listh->vec[i];
-	#if (MIGRATION_TYPE==0)//homogeneous host migration rate (no local component)
-		mevent->ratesE[i]=spar->mh*beta*(1.+sb*averagew)*(1.-aver_rhoe)/gh;
-	#elif (MIGRATION_TYPE==1)//local component comes from the host's neighborhood dilution
-		mevent->ratesE[i]=spar->mh*(1.+sb*averagew)*(1.-rho_e[idh])/gh;
-	#elif (MIGRATION_TYPE==2)//local component comes from the host's investment
-		mevent->ratesE[i]=spar->mh*(1.+sb*w[i])*(1.-aver_rhoe)/gh;
-	#else//local component comes from the host's neighborhood dilution its investment
-		mevent->ratesE[i]=spar->mh*(1.+sb*w[i])*(1.-rho_e[idh])/gh;
-	#endif
-		if(rho_e[idh]==0.){
-			event->ratesE[i]=0.;
-		}
-	}
-#endif
 
-	free(w);
-        return;
+	updateHostVariables();
+
+	for(i=0; i<nh; ++i){
+		#if (MIGRATION_TYPE==0)//homogeneous host migration rate (no local component)
+		mevent->ratesE[i]=mig_cte*(1.+Sb*mdaver->wsys)*(1.-mdaver->averhoe);
+		#elif (MIGRATION_TYPE==1)//local component comes from the host's neighborhood available space
+		int idh=listh->vec[i];//host network position
+		mevent->ratesE[i]=mig_cte*(1.+Sb*mdaver->wsys)*(1.-rho_e[idh]);
+		#elif (MIGRATION_TYPE==2)//local component comes from the host's investment
+		int idh=listh->vec[i];//host network position
+        double w=sw[idh]/spar->micr[idh];
+        mevent->ratesE[i]=mig_cte*(1.+Sb*w)*(1.-mdaver->averhoe);
+		#else //local component comes from both the host's investment and its neighborhood available space
+		int idh=listh->vec[i];//host network position
+        double w=sw[idh]/spar->micr[idh];
+        mevent->ratesE[i]=mig_cte*(1.+Sb*w)*(1.-rho_e[idh]);
+		#endif
+	}
+	
+	return;
 }
 /****************************************************************
 *       set cumulative rates for host events                    *
 *****************************************************************/
 void setCumulativeRates(Event *event){
 	
-	if(event->cprobE){
-		free(event->cprobE);
-		event->cprobE=NULL;
-	}
-	event->cprobE=(double *)calloc(event->sizeE,sizeof(double));
+  //  if(event->cprobE){
+        free(event->cprobE);
+        event->cprobE=NULL;
+  //  }
+	event->cprobE=(double *)malloc(sizeof(double)*event->sizeE);
 	if(!event->cprobE){
+        event->cprobE=(double *)calloc(event->sizeE,sizeof(double));
 		printf("It wasn't possible to allocate memory for mevent->cprobE.\n");
 		exit(1);
 	}
@@ -126,8 +232,8 @@ void setCumulativeRates(Event *event){
 *     frequencies on the parent.                               	*
 *****************************************************************/
 void setMicrKidsNorm(int idp, int idk){
-        int i,id,ns,p;
-        double nr,fk,fp,norm,*cprob=NULL;
+    int i,id,ns,p;
+    double nr,fk,fp,norm,*cprob=NULL;
 	double std=spar->sigma;
 	double *gaussample=NULL;
 
@@ -162,22 +268,22 @@ void setMicrKidsNorm(int idp, int idk){
 		++ns;
 	}
 
-	if(cprob){
-		free(cprob);
-		cprob=NULL;
-	}
 
+    free(cprob);
+    cprob=NULL;
+
+	sw[idk]=0.;
 	for(i=0; i<TYPES; ++i){
 		bac[idk*TYPES+i]*=Bacv/norm;//normalizing bac so the sum of microbes in host idk is bv
+		sw[idk]+=spar->inv[i]*bac[idk*TYPES+i];//host accumulated investment
 	}
 
 	spar->micr[idk]=Bacv;
 
-	if(gaussample){
-		free(gaussample);
-		gaussample=NULL;
-	}
-        return;
+    free(gaussample);
+    gaussample=NULL;
+    
+    return;
 }
 /***************************************************************
 *     Set microbial frequencies for the offspring of hosr @idp *
@@ -186,85 +292,102 @@ void setMicrKidsNorm(int idp, int idk){
 *     bacteria types in the offspring                          *
 ****************************************************************/
 void setMicrKidsPoiss(int idp, int idk){
-        int i,ns,p,sample;
-        double nr,mean,*cprob=NULL;
-
-        cprob=(double *)calloc(TYPES,sizeof(double));//cumulative probability for the bacteria types
-	if(!cprob){
-		printf("It wasn't possible to allocate memory for vector cprob on setMicrKidsPois().\n");
-		exit(1);
-	}
-	cprob[0]=bac[idp*TYPES]/spar->micr[idp];
-        for(i=1; i<TYPES; ++i){
-                cprob[i]=cprob[i-1]+bac[idp*TYPES+i]/spar->micr[idp];
-        }
-
-	mean=1.;
+    int i,t,ns,p,sample,nt;
+    double nr,mean;
+    int *typeslist = NULL;
+    double *cprob=NULL;
+        
+    cprob=(double *)malloc(sizeof(double)*TYPES);//cumulative probability for the bacteria types
+    
+    if(!cprob){
+        printf("It wasn't possible to allocate memory for vector cprob on setMicrKidsPois().\n");
+        exit(1);
+    }
+        
+    cprob[0]=bac[idp*TYPES]/spar->micr[idp];
+    for(i=1; i<TYPES; ++i){
+        cprob[i]=cprob[i-1]+bac[idp*TYPES+i]/spar->micr[idp];
+        bac[idk*TYPES+i]=0.;
+    }
+    typeslist=(int *)malloc(sizeof(int)*TYPES);//cumulative probability for the bacteria types
+    if(!typeslist){
+        printf("It wasn't possible to allocate memory for vector typeslist on setMicrKidsPois().\n");
+        exit(1);
+    }
+    nt=0;
+        
+    /*offspring microbial selection*/
+    mean=1.;
 	ns=poissonRandKnuth(mean);
 	sample=(int)fmax(1.,(double)ns);
-        ns=0;
-        while(ns<sample){
-		nr=FRANDOM*cprob[TYPES-1];
-		p=selectEventCP(nr,cprob,TYPES);
-                bac[idk*TYPES+p]+=(double)Bacv/sample;
-		++ns;
-        }
-	spar->micr[idk]=Bacv;
+        
+    ns=0;
+    
+    while(ns<sample){
+        nr=FRANDOM*cprob[TYPES-1];
+        p=selectEventCP(nr,cprob,TYPES);
+        bac[idk*TYPES+p]+=(double)Bacv/sample;
+        typeslist[nt]=p;
+        ++nt;
+        ++ns;
+    }
 
-        if(cprob){
-		free(cprob);
-		cprob=NULL;
-	}
-        return;
+    /*setting accumulated investment*/
+    sw[idk]=0.;
+    for(i=0; i<nt; ++i){
+        t=typeslist[i];
+        sw[idk]+=spar->inv[t]*bac[idk*TYPES+t];
+    }
+    
+    spar->micr[idk]=Bacv;
+    
+        
+    free(cprob);
+    cprob=NULL;
+        
+    free(typeslist);
+    typeslist=NULL;
+    
+    return;
 }
 /******************************************************
  *      birth of a new host                           *
  *****************************************************/
 void hostBirth(int idp, int idk){
 
-        host[idk]=1;
+    host[idk]=1;
 	#if (TV==0)//vertical transmission using a normal dist.
 	setMicrKidsNorm(idp,idk);//set new host microbiome
 	#else
 	setMicrKidsPoiss(idp,idk);
 	#endif
 
-
-	/****measuraments****/
-	#ifdef DIFBACOMPxT
-		#if (OFFCOMP==0)
-		storeBacDiffComp(idp,idk);
-		#else
-		offcomp->vecf[offcomp->usizef]=calcAcumInvest(idk)/spar->micr[idk];
-		++offcomp->usizef;
-		#endif
-	#endif
-
-        return;
+    return;
 }
 /******************************************************
 *       death of a host                               *
 *******************************************************/
 void hostDeath(int idh){
-        int i;
+    int i;
 
-        //host[idh]=0;
-        host[idh]=-1;
-        for(i=0; i<TYPES; ++i){
-                bac[idh*TYPES+i]=0.;
-        }
+    //host[idh]=0;
+    host[idh]=-1;
+    for(i=0; i<TYPES; ++i){
+        bac[idh*TYPES+i]=0.;
+    }
 	spar->micr[idh]=0.;
+    sw[idh]=0.;
 
-        return;
+    return;
 }
 /****************************************
-*	moviment of hosts:		*
-*	2 states in the network 	*
-*	exchange places			*
+*	moviment of hosts:		            *
+*	2 states in the network             *
+*	exchange places			            *
 *****************************************/
 void hostMoviment(int id1,int id2){
 	int i,htmp;
-	double bac_tmp;
+	double bac_tmp,micrtmp,swtmp;
 
 	//microbiome
 	for(i=0; i<TYPES; ++i){
@@ -272,107 +395,64 @@ void hostMoviment(int id1,int id2){
 		bac[id1*TYPES+i]=bac[id2*TYPES+i];
 		bac[id2*TYPES+i]=bac_tmp;
 	}
+    micrtmp=spar->micr[id1];
+    spar->micr[id1]=spar->micr[id2];
+    spar->micr[id2]=micrtmp;
+
 	//host positions
 	htmp=host[id1];
 	host[id1]=host[id2];
 	host[id2]=htmp;
 
-        return;
+    //host accumulated investment
+    swtmp=sw[id1];
+    sw[id1]=sw[id2];
+    sw[id2]=swtmp;
+
+    return;
 }
 /************************************************
 *         returns gillespie's time increment    *
 ************************************************/
 double gillespieTime(double sumprob){
-        double nr,passive_time;
+    double nr,passive_time;
 
 	nr=FRANDOM;
 
-        passive_time=-log(nr)/sumprob;
+    passive_time=-log(nr)/sumprob;
 
-        return passive_time;
+    return passive_time;
 }
-/**************************************************
-*      Adjust host time step: the probability of  *
-*      2 host events in a host timestep is <0.01  *
-***************************************************/
-double adjustTimeStep(double maxprob){
-	int i,ok;
-	double dt,*p0,*p1,*p2,max_p2=0.01;
-	
-	p0=(double *)calloc(DTVSIZE,sizeof(double));
-	if(!p0){
-		printf("It wasn't possible to allocate memory for vector p0 on adjustTimeStep().\n");
-		exit(1);
-	}
-	p1=(double *)calloc(DTVSIZE,sizeof(double));
-	if(!p1){
-		printf("It wasn't possible to allocate memory for vector p1 on adjustTimeStep().\n");
-		exit(1);
-	}
-	p2=(double *)calloc(DTVSIZE,sizeof(double));
-	if(!p2){
-		printf("It wasn't possible to allocate memory for vector p2 on adjustTimeStep().\n");
-		exit(1);
-	}
-	
-	for(i=0; i<DTVSIZE; ++i){
-		/*dtVec[] is a vector with a range of @DTVSIZE dt possible values in a logarithmic scale*/
-		p0[i]=exp(-maxprob*dtVec[i]);
-		p1[i]=maxprob*dtVec[i]*p0[i];
-		p2[i]=1.-p0[i]-p1[i];
-	}
-	
-	i=DTVSIZE-1;
-	ok=0;
-	dt=dtVec[0];
-	do{
-		if(p2[i]<max_p2){
-			dt=dtVec[i];
-			ok=1;		
-		}
+/****************************************************
+*      Adjust host time step: the probability of    *
+*      more than 1 host events in a host            *
+*      timestep is <0.01                            *
+*****************************************************/
+int adjustTimeStep(double maxprob){
+	int nei;
+    double dt,x;
 
-		--i;
-	}while(i>0&&ok==0);
+     nei=(int)(Dt_ref/dth_max)-1;
+     do{
+         ++nei;
+         dt=Dt_ref/nei;//only dt values that generate a different number of time steps matter
+         x=maxprob*dt;
+     } while( (exp(-x)*(1.+x)) < 0.99 );
+     
+     /*the prob. of more than 2 events is 1-exp(-x)(1+x):
+      *the condition is exp(-x)(1+x)>0.99*/
 
-        if(p0){
-		free(p0);
-		p0=NULL;
-	}
-        if(p1){
-		free(p1);
-		p1=NULL;
-	}
-        if(p2){
-		free(p2);
-		p2=NULL;
-	}
-	return dt;
+     stime->dth=dt;
+
+    return nei;
 }
 /****************************************************************
- *	Returns the number of host time steps per bacteria 	*
- *  	time step						*
- ****************************************************************/ 
-int hostNTSPerBacNTS(Event *event){
-	int dnumsteps;
-	double dt;
-
-	dt=adjustTimeStep(event->cprobE[event->sizeE-1]);
-	dnumsteps=ceil(Dt_ref/dt);
-	dt=Dt_ref/(double)dnumsteps;
-	stime->dth=dt;
-
-	return dnumsteps;
-}
-/****************************************************************
-*	Update group vacancy frequency centered on site @idh	*
-*	due to a change in its state:				*
-*	if site @idh is occupied, means there was a decrease	*
-*	in the number of empty sites in the group, otherwise,	*
-*	there was an increase.					*
+*	Update the frequency of empty sites of the neighborhood     *
+*	of a node after a change in the node's state (due to birth  *
+*	or death events)                                            *
 *****************************************************************/
-void updateEmptySpaceGrFreq(int idh){
+void updateEmptySpacesAfterBD(int idh){
 	int k,idviz,sign;
-	
 
 	if(host[idh]==1){//if site is occupied, fraction of empty sites decreases 
 		sign=-1;
@@ -387,14 +467,89 @@ void updateEmptySpaceGrFreq(int idh){
 
 	return;
 }
+/****************************************************************
+*	Update both the frequency of empty sites and the            *
+*	reproduction rate of the nodes affected                     *
+*	by an exchange of places during a host migration event      *
+*****************************************************************/
+void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
+	int nh,idl1,idl2;
+    double ra,rb,da;
+
+    ra=Beta/(double)spar->gh;
+    rb=Sb;
+    da=ra/((double)spar->kh);
+
+    nh=listh->usize;
+
+    if(host[id1]==host[id2]){
+        double rhoetmp=rho_e[id1];
+        rho_e[id1]=rho_e[id2];
+        rho_e[id2]=rhoetmp;
+    }else{
+        int k,idviz1,idviz2,idlk,g1,g2;
+        double drhoe1=(double)(1-2*host[id1])/VIZ;//-1/VIZ or 1/VIZ
+        double drhoe2=(double)(1-2*host[id2])/VIZ;
+        g1=0;
+        g2=0;
+
+        for(k=0; k<VIZ; ++k){
+            idviz1=neighbor[id1][k];
+            if(idviz1!=id2){
+                /*update frac. of empty spaces of idviz1*/
+                rho_e[idviz1]+=drhoe1;
+    
+                /*update repr. rate of host idviz1*/
+                if(host[idviz1]){
+                    idlk=inverselisth[idviz1];
+                    event->ratesE[idlk]=setHBrate(idviz1,ra,rb);
+                }
+            }
+            idviz2=neighbor[id2][k];
+            if(idviz2!=id1){
+                /*update frac. of empty spaces of idviz2*/
+                rho_e[idviz2]+=drhoe2;
+                
+                /*update repr. rate of host idviz2*/
+                if(host[idviz2]){
+                    idlk=inverselisth[idviz2];
+                    event->ratesE[idlk]=setHBrate(idviz2,ra,rb);
+                }
+            }
+
+            g1+=host[idviz1];
+            g2+=host[idviz2];
+        }
+        
+        /*update frac. of empty spaces for position id1 and id2*/
+        rho_e[id1]=1.-(double)g1/VIZ;
+        rho_e[id2]=1.-(double)g2/VIZ;
+    }
+
+    /*update reproduction rate at position id1 (if id1 is occupied)*/
+    if(host[id1]){
+        idl1=inverselisth[id1];
+        event->ratesE[idl1]=setHBrate(id1,ra,rb);
+        event->ratesE[idl1+nh]=setHDrate(id1,da);
+    }
+    
+    /*update reproduction rate at position id2 (if id2 is occupied)*/
+    if(host[id2]){
+        idl2=inverselisth[id2];
+        event->ratesE[idl2]=setHBrate(id2,ra,rb);
+        event->ratesE[idl2+nh]=setHDrate(id2,da);
+    }
+
+    return;
+}
 /****************************************************************************************
-*	Choose a site to migrate within a specific connection distance			*
+*	Choose a site to migrate within a specific connection distance			            *
 *****************************************************************************************/ 
 int chooseMigSiteConDis(int id, int rf){
 	int i,i0,k,idv,idlist,r,nlviz,viz;
-	double sum_prob;
+	double sum_prob,sum_rhoe;
 	DynList listviz;
-	int *ilistviz;
+	int *ilistviz=NULL;
 	int *which_host = NULL;
 	double *prob = NULL;    
 
@@ -408,6 +563,7 @@ int chooseMigSiteConDis(int id, int rf){
 
 	r=0;
 	nlviz=0;
+	sum_rhoe=rho_e[id];
 	do{
 		if(nlviz==0){
 			for(i=0; i<con[id]; ++i){
@@ -429,6 +585,7 @@ int chooseMigSiteConDis(int id, int rf){
 						 listviz.vec[nlviz]=viz;
 						 ilistviz[viz]=nlviz;
 						 ++nlviz;
+						 sum_rhoe+=rho_e[viz];
 					 }
 				}
 			}
@@ -439,44 +596,44 @@ int chooseMigSiteConDis(int id, int rf){
 	}while(r<rf);
 
 
-	which_host=(int *)malloc(sizeof(int)*nlviz);
-	prob=(double *)malloc(sizeof(double)*nlviz);
+	if(sum_rhoe==0.){//if region is fully crowded, choose randomly using uniform dist.
+		idlist=(int)(FRANDOM*nlviz);
+	}else{
+		which_host=(int *)malloc(sizeof(int)*nlviz);
+		prob=(double *)malloc(sizeof(double)*nlviz);
 
-	sum_prob=0.;
-	for(i=0; i<nlviz; ++i){
-		idv=listviz.vec[i];
-		which_host[i]=idv;
-		prob[i]=0.;
-		if(host[idv]==0){
-			prob[i]=1.;
-		}else if(rho_e[idv]>0.){
-			prob[i]=rho_e[idv];
+		sum_prob=0.;
+		for(i=0; i<nlviz; ++i){
+			idv=listviz.vec[i];
+			which_host[i]=idv;
+			prob[i]=(double)(1-host[idv])/(double)r+rho_e[idv]/((double)(r+1));
+			sum_prob+=prob[i];
 		}
-		sum_prob+=prob[i];
-	}
-	/*selecting a site based on prob[]*/
-	if(sum_prob>0.){
+		/*selecting a site based on prob[]*/
 		for(i=0; i<nlviz; ++i){
 			prob[i]/=sum_prob;
 		}
 		idlist=selectEvent(FRANDOM,prob,nlviz);
-	}else{//if the region is fully crowded, choose randomly with uniform dist.
-		idlist=(int)(FRANDOM*nlviz);
+		
+		free(prob);
+        prob=NULL;
+		free(which_host);
+        which_host=NULL;
 	}
 
-	
 	free(ilistviz);
+    ilistviz=NULL;
 	free(listviz.vec);
-	free(prob);
-	free(which_host);
+    listviz.vec=NULL;
+
 	return idlist;
 }
 /****************************************************************************************
-* 		store site network id's for host migration and				*
-* 		the related probability of being chosen 				*
-* 		depending on dilution.							*
-* 		Sites included are only the one at a given				*
-* 		distance								*	
+* 		store site network id's for host migration and				                    *
+* 		the related probability of being chosen 				                        *
+* 		depending on dilution.							                                *
+* 		Sites included are only the one at a given				                        *
+* 		distance                                                                        *	
 *****************************************************************************************/
 double findMigSiteswithEuclRmig(int id0,int r,int i0,int imax,double da,int *which_host,double *prob){
 	int i,idf;
@@ -511,12 +668,8 @@ double findMigSiteswithEuclRmig(int id0,int r,int i0,int imax,double da,int *whi
 		idf=yf*L+xf;
 		
 		which_host[i]=idf;
-		prob[i]=0.;
-		if(host[idf]==0){
-			prob[i]=1.;
-		}else if(rho_e[idf]>0.){
-			prob[i]=rho_e[idf];
-		}
+		prob[i]=(double)(1-host[idf])/(double)r+rho_e[idf]/((double)(r+1.));
+		
 		sum_prob+=prob[i];
 
 		angle+=da;
@@ -525,16 +678,16 @@ double findMigSiteswithEuclRmig(int id0,int r,int i0,int imax,double da,int *whi
 	return sum_prob;
 }
 /****************************************************************
-*	Choose site for migration within a distance r:		*
-*	states of sites @idm and one chosen are exchanged. 	*
-*	The probability of being chosen given that a site 	*
-*	is within a distance r depends of on vacancy:		*
-*		-prob[i]=1/sumprob, if neighbor is empty,	*
-*		-prob[i]=rho_e[i]/sumprob, if site i not 	*
-*			empty and rho_e[i]>0 for at least	* 
-*			one of the sites being consider		*
-*		-prob[i]=1/num_sites, for all sites being 	*
-*		consider otherwise				*
+*	Choose site for migration within a distance r:		        *
+*	states of sites @idm and one chosen are exchanged. 	        *
+*	The probability of being chosen given that a site 	        *
+*	is within a distance r depends of on vacancy:		        *
+*		-prob[i]=1/sumprob, if neighbor is empty,	            *
+*		-prob[i]=rho_e[i]/sumprob, if site i not                *
+*			empty and rho_e[i]>0 for at least	                * 
+*			one of the sites being consider		                *
+*		-prob[i]=1/num_sites, for all sites being 	            *
+*		consider otherwise				                        *
 *****************************************************************/
 int chooseMigSite(int idm,int rmig){
 	int i,i0,imax,idlist,id_site,nmig;
@@ -548,12 +701,12 @@ int chooseMigSite(int idm,int rmig){
 	for(r=1; r<=rmig; ++r){
 		nmig+=VIZ*r;//number of angles to calculate the position of the sites that can be choose fo the jump
 	}
-	prob=(double *)calloc(nmig,sizeof(double));
+	prob=(double *)malloc(sizeof(double)*nmig);
 	if(!prob){
 		printf("It wasn't possible to allocate memory for vector prob on chooseMigSite().\n");
 		exit(1);
 	}
-	which_host=(int *)calloc(nmig,sizeof(int));
+	which_host=(int *)malloc(sizeof(int)*nmig);
 	if(!which_host){
 		printf("It wasn't possible to allocate memory for vector which_host on chooseMigSite().\n");
 		exit(1);
@@ -574,36 +727,32 @@ int chooseMigSite(int idm,int rmig){
 			prob[i]/=sum_prob;
 		}
 		idlist=selectEvent(FRANDOM,prob,nmig);
-	}else{//if the region is fully crowded, choose randomly with uniform dist.
+	}else{//if the region is fully crowded, choose randomly using uniform dist.
 		idlist=(int)(FRANDOM*nmig);
 	}
 	id_site=which_host[idlist];
-	if(prob){
-		free(prob);
-		prob=NULL;
-	}
-	if(which_host){
-		free(which_host);
-		which_host=NULL;
-	}
+		
+    free(prob);
+    prob=NULL;
+    free(which_host);
+    which_host=NULL;
 	
 	return id_site;
 }
 /****************************************************************
-*	Long-range random host migration:			*
-*	randomly choose a site for migration under the  	*
-*	the following constraints:				*
-*		-its distance from the focus site (network 	*
-*		id @idm) has to be equal or larger than a 	*
-*		minimum rmin					*
-*		-the fraction of empty sites in it 		*
-*		neighborhood has to be larger than 0.		*
+*	Long-range random host migration:			                *
+*	randomly choose a site for migration under the              *
+*	the following constraints:				                    *
+*		-its distance from the focus site (network 	            *
+*		id @idm) has to be equal or larger than a 	            *
+*		minimum rmin					                        *
+*		-the fraction of empty sites in it 		                *
+*		neighborhood has to be larger than 0.		            *
 *****************************************************************/
 int longRangeMigSite(int idm, int rmig,int rmin){
 	int idf, ok,trials,maxtrials;
 	int rx,ry,rf;
 	int x0,y0,xf,yf,xmax,xmin,ymax,ymin;
-	
 	
 	y0=(int)(idm/L);
 	x0=idm-y0*L;
@@ -642,58 +791,36 @@ int longRangeMigSite(int idm, int rmig,int rmin){
 
 	return idf;
 }
-/****************************************************************
-*	Kill hosts that have a microbiome extremely low		*
-*****************************************************************/
-void killHostWithoutMicr(void){
-	int i,idh,nh;
-
-	nh=listh->usize;
-	for(i=0; i<nh; ++i){
-		nh=listh->usize;
-		idh=listh->vec[i];
-		if((spar->micr[idh]<EPS)&&(host[idh]==1)){
-			host[idh]=0;
-			spar->micr[idh]=0.;
-			exchange(inverselisth,idh,listh->vec[nh-1]);
-			exchange(listh->vec,i,nh-1);
-			--listh->usize;
-
-		}
-	}
-
-	return;
-}
 /************************************************
-*	Dynamics for host migration events 	*
-*	that happen in a Dt_ref (=microbial	*
-*	time step)				*
+*	Dynamics for host migration events 	        *
+*	that happen in a Dt_ref (=microbial	        *
+*	time step)				                    *
 *************************************************/
-void hostMigrationDynamics(int dnumsteps,Event *mevent){
-	int i,idh,idlist,idk,idlistk,nh,nm,ok;
-	double nr,nrscaled,pm;
+int hostMigrationDynamics(int dnumsteps,Event *mevent,Event *event){
+	int i,idh,idlist,idk,idlistk,nh,nm;
+	double nr,pm;
 	int *listm = NULL;
 	
 	nh=listh->usize;
-	listm=(int *)calloc(dnumsteps,sizeof(int));
+	listm=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listm){
 		printf("It was not possible to allocate memory for vector listm.\n");
 		exit(1);
 	}
+	
 	nm=0;
-
 	pm=mevent->cprobE[nh-1]*stime->dth;
 	for(i=0; i<dnumsteps; ++i){
 		nr=FRANDOM;
 		if(nr<pm){
 			#if (MIGRATION_TYPE==0)
-			ok=0;
+			int ok=0;
 			do{
 				idlist=(int)(FRANDOM*nh);
 				if(host[listh->vec[idlist]]==1)ok=1;
 			}while(ok==0);
 			#else
-			nrscaled=FRANDOM*mevent->cprobE[mevent->sizeE-1];
+			int nrscaled=FRANDOM*mevent->cprobE[mevent->sizeE-1];
 			idlist=selectEventCP(nrscaled,mevent->cprobE,mevent->sizeE);//selects a host for future migration
 			#endif
 			listm[nm]=idlist;//storing its listh's id to keep track of its state and not the physical position
@@ -714,8 +841,8 @@ void hostMigrationDynamics(int dnumsteps,Event *mevent){
 		#else
 		idk=chooseMigSite(idh,spar->rmigh);
 		#endif
-	#elif (NETWORK==2)
-		idk=chooseMigSiteConDis(idh,spar->rmigh);
+	#else 
+        idk=chooseMigSiteConDis(idh,spar->rmigh);
 	#endif
 		idlistk=inverselisth[idk];
 
@@ -723,25 +850,28 @@ void hostMigrationDynamics(int dnumsteps,Event *mevent){
 		
 		exchange(inverselisth,idh,idk);
 		exchange(listh->vec,idlist,idlistk);
-		if((host[idh]==0)&&(host[idk]!=0)){//if idk was empty before the change, idh is now empty. Both of their groups suffer a change in the fraction of empty sites (otherwise, nothing changes, 
-						   //because idh has to be occupied before migration)
-			updateEmptySpaceGrFreq(idh);
-			updateEmptySpaceGrFreq(idk);
-		}
+        /*updating fraction of empty spaces and repr. rate of the affected hosts/nodes*/
+        updateEmptySpacesAfterMig(idk,idh,event);
+        /**/
 	}
+
+	if(nm>0){
+        arehostvarsuptodate=0;
+        updateHostVariables();
+    }
 
 	#ifdef NUMHEVENTSxT
 	meas->nummh+=nm;
 	#endif
-	if(listm){
-		free(listm);
-		listm=NULL;
-	}
-	return;
+	
+    free(listm);
+    listm=NULL;
+
+	return nm;
 }
 /****************************************************************
-*	Host Layer Evolution (for a time interval=Dt_ref) for	*
-*	the complete graph version				*
+*	Host Layer Evolution (for a time interval=Dt_ref) for	    *
+*	the complete graph version				                    *
 *****************************************************************/
 void evolveHostCG(int dnumsteps,Event *event){
 	int i,idh,idlist,ide,idk,nh,nb,nd,ne,whichE;
@@ -752,12 +882,12 @@ void evolveHostCG(int dnumsteps,Event *event){
 	nh=listh->usize;
 	
 	ne=N-nh;
-	listb=(int *)calloc(dnumsteps,sizeof(int));
+	listb=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listb){
 		printf("It was not possible to allocate memory for vector listb.\n");
 		exit(1);
 	}
-	listd=(int *)calloc(dnumsteps,sizeof(int));
+	listd=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listd){
 		printf("It was not possible to allocate memory for vector listd.\n");
 		exit(1);
@@ -767,7 +897,7 @@ void evolveHostCG(int dnumsteps,Event *event){
 
 	for(i=0; i<dnumsteps; ++i){
 		nr=FRANDOM;
-		pbd=event->cprobE[event->sizeE-1];
+		pbd=event->cprobE[event->sizeE-1]*stime->dth;
 		if(nr<pbd){
 			nrscaled=FRANDOM*event->cprobE[event->sizeE-1];
 			whichE=selectEventCP(nrscaled,event->cprobE,event->sizeE);
@@ -788,7 +918,7 @@ void evolveHostCG(int dnumsteps,Event *event){
 						}
 						break;
 					case 1: 
-						hostDeath(idh);
+                        hostDeath(idh);
 						listd[nd]=idh;//list of sites that received offspring during the Dt_ref time interval
 						++nd;
 						break;
@@ -804,62 +934,67 @@ void evolveHostCG(int dnumsteps,Event *event){
 		idlist=inverselisth[idh];
 		exchange(inverselisth,listh->vec[nh],idh);
 		exchange(listh->vec,nh,idlist);
+		
 		++listh->usize;
 	}
 	for(i=0; i<nd; ++i){
 		nh=listh->usize;
 		idh=listd[i];
+
 		idlist=inverselisth[idh];
 		exchange(inverselisth,idh,listh->vec[nh-1]);
 		exchange(listh->vec,idlist,nh-1);
 		--listh->usize;
 		host[idh]=0;
 	}
+
+	if(nb+nd>0){
+        arehostvarsuptodate=0;
+        updateHostVariables();
+    }
 	
 	/**************/
 	#ifdef NUMHEVENTSxT
 	meas->numb+=nb;
 	meas->numd+=nd;
 	#endif
+	
+    free(listb);
+    listb=NULL;
+    free(listd);
+    listd=NULL;
 
-	if(listb){
-		free(listb);
-		listb=NULL;
-	}
-	if(listd){
-		free(listd);
-		listd=NULL;
-	}
 	return;
 }
 /****************************************************************
-*	Host Layer Evolution (for a time interval=Dt_ref) for	*
-*	the lattice version					*
+*	Host Layer Evolution (for a time interval=Dt_ref) for	    *
+*	the lattice version					                        *
 *****************************************************************/
 void evolveHostSL(int dnumsteps,Event *event){
 	int i,idh,idlist,idk,ne,ide,nh,nb,nd,whichE;
 	double nr,nrscaled,pbd;
 	DynList empty_viz;
+    int *listb=NULL;
+    int *listd=NULL;
 	
 	nh=listh->usize;
-	#if (NETWORK==1)
 	empty_viz.size=VIZ;
-	#elif (NETWORK==2)
+	#if (NETWORK==2)
 	empty_viz.size=maxcon;
 	#endif
 	empty_viz.usize=0;
-	empty_viz.vec = (int *)calloc(empty_viz.size,sizeof(int));
+	empty_viz.vec = (int *)malloc(sizeof(int)*empty_viz.size);
 	if(!empty_viz.vec){
 		printf("It was not possible to allocate memory for vector empty_viz.vec.\n");
 		exit(1);
 	}
                 
-	int *listb=(int *)calloc(dnumsteps,sizeof(int));
+	listb=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listb){
 		printf("It was not possible to allocate memory for vector listb.\n");
 		exit(1);
 	}
-	int *listd=(int *)calloc(dnumsteps,sizeof(int));
+	listd=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listd){
 		printf("It was not possible to allocate memory for vector listd.\n");
 		exit(1);
@@ -869,7 +1004,7 @@ void evolveHostSL(int dnumsteps,Event *event){
 
 	for(i=0; i<dnumsteps; ++i){
 		nr=FRANDOM;
-		pbd=event->cprobE[event->sizeE-1];
+		pbd=event->cprobE[event->sizeE-1]*stime->dth;
 		if(nr<pbd){
 			nrscaled=FRANDOM*event->cprobE[event->sizeE-1];
 			whichE=selectEventCP(nrscaled,event->cprobE,event->sizeE);
@@ -892,6 +1027,7 @@ void evolveHostSL(int dnumsteps,Event *event){
 						listd[nd]=idh;
 						++nd;
 						hostDeath(idh);
+						//
 						break;
 				}
 			}
@@ -902,149 +1038,124 @@ void evolveHostSL(int dnumsteps,Event *event){
 		nh=listh->usize;
 		idh=listb[i];
 		idlist=inverselisth[idh];
-		//updating group vacancy fraction (for groups around the newborn)
-		updateEmptySpaceGrFreq(idh);
 		//update lists related to positions of alive hosts
 		exchange(inverselisth,listh->vec[nh],idh);
 		exchange(listh->vec,nh,idlist);
 		++listh->usize;
+		//updating frac. of empty spaces for neighbors of the newborn
+        updateEmptySpacesAfterBD(idh);
 	}
 	for(i=0; i<nd; ++i){//death list
 		nh=listh->usize;
 		idh=listd[i];
 		idlist=inverselisth[idh];
-		//updating group vacancy fraction (for groups around the dead host)
-		updateEmptySpaceGrFreq(idh);
 		//update lists related to positions of alive hosts
 		exchange(inverselisth,idh,listh->vec[nh-1]);
 		exchange(listh->vec,idlist,nh-1);
 		--listh->usize;
-		//official death is declared
 		host[idh]=0;
+		//updating frac. of empty spaces for neighbors of the dead host
+        updateEmptySpacesAfterBD(idh);
 	}
-	
+
+	if(nb+nd>0){
+        arehostvarsuptodate=0;
+        updateHostVariables();
+    }
+
 	/**************/
 	#ifdef NUMHEVENTSxT
 	meas->numb+=nb;
 	meas->numd+=nd;
 	#endif
 
-	if(empty_viz.vec){
-		free(empty_viz.vec);
-		empty_viz.vec=NULL;
-	}
-	if(listb){
-		free(listb);
-		listb=NULL;
-	}
-	if(listd){
-		free(listd);
-		listd=NULL;
-	}
+    free(empty_viz.vec);
+    empty_viz.vec=NULL;
+    free(listb);
+    listb=NULL;
+    free(listd);
+    listd=NULL;
+
 	return;
 }
 /****************************************
 *          general time loop            *
 *****************************************/
 void callSysDynamics(Event *event, Event *mevent){
-        int i,numsteps,nh,dnumsteps,finish=0;
+    int nh,dnumsteps,finish=0;
+    double eps;
+   
+    stime->Tnow=0.;
+    nh=listh->usize;
 
-        numsteps=0;
-        nh=listh->usize;
-        dnumsteps=1;
-
-	sysmeas->averw=0.;
-	sysmeas->averw2=0.;
-	sysmeas->nw=0;
-                       
 	#ifdef NUMHEVENTSxT
 	meas->numb=0;
 	meas->numd=0;
 	meas->nummh=0;
 	#endif
 
-        while((stime->Tnow<=stime->Tf)&&(finish==0)){
-                #ifdef TMEAS
-                	timeMeasures();
-                #endif
-                #ifdef STEADY_STATE_MEAS
-                        if((stime->Tnow>=stime->saveT-0.0001)&&(stime->Tnow<=stime->saveT+0.0001)){
-				#ifdef INVDISTCLxPLR
-				avinv->vecf[avinv->usizef]=calcAverInvDist(NBINSW,averinvdistcl);
-                                ++avinv->usizef;
-				#else
-                                avinv->vecf[avinv->usizef]=calcAverInv();
-                                ++avinv->usizef;
-				#endif
-				#ifdef AVINVxRH
-				printf("rh=%f time=%f avinv[%d]=%f\n",(double)spar->kh/N,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef AVINVxGH
-				printf("gh=%d time=%f avinv[%d]=%f\n",spar->gh,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef AVINVxMH
-				printf("mh=%f time=%f avinv[%d]=%f\n",spar->mh,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef AVINVxPlr
-				printf("plr=%f time=%f avinv[%d]=%f\n",spar->plr,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef AVINVxCOST
-				printf("cost=%f time=%f avinv[%d]=%f\n",spar->cost,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef COSTxPLRxAVINV
-				printf("cost=%f plr=%f time=%f avinv[%d]=%f\n",spar->cost,spar->plr,stime->Tnow,avinv->usizef-1,avinv->vecf[avinv->usizef-1]);
-				#endif
-				#ifdef MHxPLRxAVINV
-				printf("(Storing time) mh=%f plr=%f avinv[%d]=%f time=%f\n",spar->mh,spar->plr,avinv->usizef-1,avinv->vecf[avinv->usizef-1],stime->Tnow);
-				#endif
-				stime->saveT=stime->Tnow+stime->tinterval;
-                        }else{
-				#ifdef MHxPLRxAVINV
-				printf("(Transient time) time=%f\n",stime->Tnow);
-				#endif
-			}
-                #endif
-		#ifdef MULTIPLE_COSTS_WxT
-		timeMeasures();
-		#endif
+	arehostvarsuptodate=1;
+        
+    eps=Dt_ref;
+    while((stime->Tnow<=stime->Tf)&&(finish==0)){
+        #ifdef TMEAS
+        timeMeasures();
+        #endif
+        #ifdef STEADY_STATE_MEAS
+        if((stime->Tnow>stime->saveT-eps)&&(stime->Tnow<stime->saveT+eps)){
+            addTimeAverages();
+            displayOnScreen();
+            stime->saveT=stime->Tnow+stime->tinterval;
+        }
+        #endif
 		
-		setIndividualHostRates(event,mevent);
-                #if (NETWORK==0)//well-mixed
-		setCumulativeRates(event);
-		dnumsteps=hostNTSPerBacNTS(event);
-		for(i=0; i<event->sizeE; ++i){
-			event->cprobE[i]*=stime->dth;
-		}
-                evolveHostCG(dnumsteps,event);
+        /*---------Evolve Host Level----------------------*/
+
+        /*ajust host time step*/
+        setHostBDRates(event);
+        setCumulativeRates(event);
+        dnumsteps=adjustTimeStep(event->cprobE[event->sizeE-1]);
+        /**/
+       
+        #if (NETWORK==0)//well-mixed
+        
+        evolveHostCG(dnumsteps,event);
 		freeVecsEvent(event);
 
-                #else//square lattice or smallworld
-		setCumulativeRates(event);
-		dnumsteps=hostNTSPerBacNTS(event);
-		if(spar->mh>0.){
-			freeVecsEvent(event);
-			setCumulativeRates(mevent);//cumulative rates for migration events
-			hostMigrationDynamics(dnumsteps,mevent);
-			freeVecsEvent(mevent);
-			//update host rates and probs (since maxprox prob. doesn't change, time substep is the same)
-			setIndividualHostRates(event,mevent);
-			setCumulativeRates(event);
-		}
-		for(i=0; i<event->sizeE; ++i){
-			event->cprobE[i]*=stime->dth;
-		}
-                evolveHostSL(dnumsteps,event);
-			
+        #else//not the well-mixed
+		
+        #if (IS_THERE_MIG>0)//If there are host migration events
+        
+        /*cumulative probability for host migration events*/
+        setHostMigRates(mevent);
+        setCumulativeRates(mevent);//cumulative rates for migration events
+        /**/
+       
+        int nm=hostMigrationDynamics(dnumsteps,mevent,event);
+        
+        freeVecsEvent(mevent);
+        /*reajust host time step if necessary (for the next BD events)*/
+        if(nm>0){
+            cumulProb(event->sizeE,event->ratesE,event->cprobE);
+            dnumsteps=adjustTimeStep(event->cprobE[event->sizeE-1]);
+        }
+        #endif
+		/*birth-death host events*/
+        
+        evolveHostSL(dnumsteps,event);
 		freeVecsEvent(event);
-                
 		#endif
 
-                nh=listh->usize;
+        nh=listh->usize;
 
-                evoBac(Dt_ref,stime->Tnow);
+		/*evolve microbial level*/
+        evoBac(Dt_ref,stime->Tnow);
 
-                stime->Tnow+=Dt_ref;
-                numsteps+=dnumsteps;
+		//update clock
+        stime->Tnow+=Dt_ref;
+        /*reseting host time step*/
+    //    stime->dth=Dt_ref;
+		//if there are no more hosts, stop
 		if(nh==0)finish=1;
         }
 
@@ -1054,34 +1165,30 @@ void callSysDynamics(Event *event, Event *mevent){
 *          1 host time loop             *
 *****************************************/
 void callSysDynamics1H(Event *event){
-        int numsteps;
+    
+    stime->Tnow=0.;
+    
+    while(stime->Tnow<=stime->Tf){
+#ifdef TMEAS
+        timeMeasures();
+#endif
+        evoBac(Dt_ref,stime->Tnow);
+        stime->Tnow+=Dt_ref;
+    }
 
-        numsteps=0;
-        while(stime->Tnow<=stime->Tf){
-                #ifdef TMEAS
-                timeMeasures();
-                #endif
-                evoBac(Dt_ref,stime->Tnow);
-                stime->Tnow+=Dt_ref;
-                ++numsteps;
-        }
-
-        return;
+    return;
 }
 /****************************************
 *  Free allocated memory for vectors	*
 *  that are part of an Event struct	*
 *****************************************/ 
 void freeVecsEvent(Event *event){
+		
+    free(event->ratesE);
+    event->ratesE=NULL;
 
-	if(event->ratesE){
-		free(event->ratesE);
-		event->ratesE=NULL;
-	}
-	if(event->cprobE){
-		free(event->cprobE);
-		event->cprobE=NULL;
-	}
+    free(event->cprobE);
+    event->cprobE=NULL;
 
 	return;
 }	

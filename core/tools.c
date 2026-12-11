@@ -7,8 +7,8 @@
 #include"randgen_ufrgs.h"
 #include"tools.h"
 /********************************************************
- *                 Factorial                            *
- ********************************************************/
+*                 Factorial                             *
+*********************************************************/
 long int factorial(int n){
 	int i,fac;
 	
@@ -36,11 +36,11 @@ double normalProb(double x){
         return p;
 }
 /****************************************************************
-*      Abramowitz and Stegun approximation to 			*
-*      the complementary cumulative distribution function	*
-*      for a standart normal (and Horner's method). 		*
-*      Source: 							*
-*      https://www.johndcook.com/blog/normal_cdf_inverse/	*
+*      Abramowitz and Stegun approximation to 			        *
+*      the complementary cumulative distribution function       *
+*      for a standart normal (and Horner's method). 		    *
+*      Source: 							                        *      
+*      https://www.johndcook.com/blog/normal_cdf_inverse/	    *
 *****************************************************************/
 double rationalApprox(double t){
 	double x,c[3],d[3];
@@ -58,8 +58,8 @@ double rationalApprox(double t){
 	return x;
 }
 /****************************************************************
-*     Return a value x from the inverse cumulative 		*
-*     distribution function of a standart normal		*
+*     Return a value x from the inverse cumulative 		        *
+*     distribution function of a standart normal		        *
 *****************************************************************/
 double invNormalCDF(double p){
 	double t,finvcdf;
@@ -76,7 +76,7 @@ double invNormalCDF(double p){
 }
 /****************************************************************
 *     Return the cumulative distribution function for a normal 	*
-*     distribution of x						*
+*     distribution of x						                    *
 *****************************************************************/
 double normalCDF(double x){
 	double fcdf;
@@ -114,30 +114,30 @@ double gaussRandNum(double mean, double sigma){
 *     Generate a gaussian random number (from a truncated dist.)  *
 *******************************************************************/
 double truncGaussRandNum(double mean, double sigma,double xmin,double xmax){
-        double nr;
+    double nr;
 
-        do{//reject samples outside of the range [xmin;xmax]
-		nr=gaussRandNum(mean,sigma);
-        } while( nr<xmin || nr > xmax);
+    do{//reject samples outside of the range [xmin;xmax]
+        nr=gaussRandNum(mean,sigma);
+    } while( nr<xmin || nr > xmax);
 
-        return nr;
+    return nr;
 }
 /****************************************************************
-*     	Generate a sample of normaly distributed		*
-*     	random numbers in the range [xmin;xmax]			*
+*     	Generate a sample of normaly distributed		        *
+*     	random numbers in the range [xmin;xmax]			        *   
 *****************************************************************/
 void normalRandSample(double mean, double sigma,double xmin,double xmax,int sample,double *randvec){
 	int numr;
-        double x,y,r,fac;
+    double x,y,r,fac;
                	
 	numr=0;
-        while(numr<sample){
-		do{
+    while(numr<sample){
+        do{
 			x=2.*FRANDOM-1.;//random number between -1 and 1
 			y=2.*FRANDOM-1.;
 			r=x*x+y*y;
 		}while(r>1. || r==0.);
-		fac=sigma*sqrt(-2.*log(r)/r);
+        fac=sigma*sqrt(-2.*log(r)/r);
                 
 		x=fac*x+mean;
 		y=fac*y+mean;
@@ -152,7 +152,7 @@ void normalRandSample(double mean, double sigma,double xmin,double xmax,int samp
 		}
 	}
 
-        return;
+    return;
 }
 /****************************************************************
 *      Draw a random integer from a poisson distribution o      *
@@ -209,8 +209,7 @@ void listSimpleSub(DynList *list,int id_e){
 *      Elements added to the part of the list being used come from the             *
 *      second part of the list (elements from @usize to @size-1)                   * 
 *      Def: @add_elem is the element being add to the list,@id_e is the old        *
-*      position of this elemen#include <gsl/gsl_errno.h>
-#include <gsl/gsl_odeiv2.h>t (in the second part of the list)                   *  
+*      position of this element (in the second part of the list)                   *  
 ************************************************************************************/
 void listAdd(DynList *list,int add_elem,int id_e){
 	int old_elem;
@@ -221,10 +220,10 @@ void listAdd(DynList *list,int add_elem,int id_e){
 		list->vec[id_e]=old_elem;
 		++list->usize;
 	}else{
-                exit(EXIT_FAILURE);
-        }
+        exit(EXIT_FAILURE);
+    }
 
-        return;
+    return;
 }
 /***********************************************************************************
 *      Subtract an element of a list (size=@size and currently used size=@usize).  *
@@ -242,13 +241,13 @@ void listSub(DynList *list,int sub_elem,int id_e){
 		list->vec[list->usize-1]=old_elem;
 		--list->usize;
 	}else{
-                exit(EXIT_FAILURE);
-        }
-
-        return;
+        exit(EXIT_FAILURE);
+    }
+        
+    return;
 }
 /****************************************************************
-*	exchange 2 elements of a list of integers		*
+*	exchange 2 elements of a list of integers		            *
 *****************************************************************/
 void exchange(int *list, int id1, int id2){
 	int old;
@@ -260,7 +259,7 @@ void exchange(int *list, int id1, int id2){
 	return;
 }
 /****************************************************************
-*	exchange 2 elements of a list of doubles		*
+*	exchange 2 elements of a list of doubles		            *
 *****************************************************************/
 void exchangeF(double *list, int id1, int id2){
 	double old;
@@ -295,7 +294,6 @@ void searchLiveNeighbors(int sa,int idh,int *state,int **neighbors,DynList *aliv
 	alive_viz->vec[nviz]=idh;
 	alive_viz->usize=nviz+1;
 
-
 	return;
 }
 /************************************************************************************
@@ -319,11 +317,11 @@ void searchEmptyNeighbors(int se,int idh,int *state,int **neighbors,DynList *emp
 	return;
 }
 /************************************************************************************
-*    find the number of live neighbors using the neighbors matrix and              *
-*    the list of live hosts. Store live neighbors positions                        *
-*    If the nh*maxviz<nh/2 choose this instead (where nh is the number if live     * 
+*    find the number of live neighbors using the neighbors matrix and               *
+*    the list of live hosts. Store live neighbors positions                         *
+*    If the nh*maxviz<nh/2 choose this instead (where nh is the number if live      * 
 *    hosts ans maxviz in the number of neighbors)                                   *
-************************************************************************************/
+*************************************************************************************/
 void searchAllLiveNeighbors(int dead,int sites,int nh,int maxviz,int *listh,int *host,int **neighbor,int *nviz,int *list_aviz){
 	int i,j,idh,idv,idv_e,ne;
 
@@ -379,79 +377,299 @@ void searchAllLiveLinks(int sites,int nh,int *listh,int *netlink,int *nviz,int *
 * Indexes order: neighbors[site_id][k-th neighbor] *
 ****************************************************/
 void squareLattice(int **neighbor,int viz,int lsize){
-        int i,k,sites,base;
+    int i,k,sites,base;
 
-        /*neighbors order:
-         * 0=top,1=right,2=botton,3=left;
-         * Diagonals:4=left-top,5=right-top,6=right-bottom,7=left-bottom */
+    /*neighbors order:
+     * 0=top,1=right,2=botton,3=left;
+     * Diagonals:4=left-top,5=right-top,6=right-bottom,7=left-bottom */
 
 	sites=lsize*lsize;
 	k=0;
-        while(k<viz){
-                for(i=0; i<sites; ++i){
-                        base=(i/lsize)*lsize;
-                        switch(k){
-                                case 0: neighbor[i][k] = (i-lsize+sites)%sites;//up
-                                        break;
-                                case 1: neighbor[i][k]= base + (i+1)%lsize;//right
-                                        break;
-                                case 2: neighbor[i][k]= (i+lsize)%sites;//down
-                                        break;
-                                case 3: neighbor[i][k]= base + (i-1+lsize)%lsize;//left
-                                        break;
-                                case 4: neighbor[i][k]= base + (i-1+lsize)%lsize;//(left) left-up
-                                        neighbor[i][k]= (neighbor[i][k]-lsize+sites)%sites;//(up)
-                                        break;
-                                case 5: neighbor[i][k]= base + (i+1)%lsize;//(right) right-up
-                                        neighbor[i][k]=(neighbor[i][k]-lsize+sites)%sites;//(up)
-                                        break;
-                                case 6: neighbor[i][k]= base + (i+1)%lsize;//(right) right-down
-                                        neighbor[i][k]= (neighbor[i][k]+lsize)%sites;//(down)
-                                        break;
-                                case 7: neighbor[i][k]= base + (i-1+lsize)%lsize;//(left)  left-down
-                                        neighbor[i][k]= (neighbor[i][k]+lsize)%sites;//(down)
-                                        break;
-                        }
-                }
-                ++k;
+    while(k<viz){
+        for(i=0; i<sites; ++i){
+            base=(i/lsize)*lsize;
+            switch(k){
+                case 0: neighbor[i][k] = (i-lsize+sites)%sites;//up
+                        break;
+                case 1: neighbor[i][k]= base + (i+1)%lsize;//right
+                        break;
+                case 2: neighbor[i][k]= (i+lsize)%sites;//down
+                        break;
+                case 3: neighbor[i][k]= base + (i-1+lsize)%lsize;//left
+                        break;
+                case 4: neighbor[i][k]= base + (i-1+lsize)%lsize;//(left) left-up
+                        neighbor[i][k]= (neighbor[i][k]-lsize+sites)%sites;//(up)
+                        break;
+                case 5: neighbor[i][k]= base + (i+1)%lsize;//(right) right-up
+                        neighbor[i][k]=(neighbor[i][k]-lsize+sites)%sites;//(up)
+                        break;
+                case 6: neighbor[i][k]= base + (i+1)%lsize;//(right) right-down
+                        neighbor[i][k]= (neighbor[i][k]+lsize)%sites;//(down)
+                        break;
+                case 7: neighbor[i][k]= base + (i-1+lsize)%lsize;//(left)  left-down
+                        neighbor[i][k]= (neighbor[i][k]+lsize)%sites;//(down)
+                        break;
+            }
         }
+        ++k;
+    }
 
-        return;
+    return;
 }
 /****************************************************************
-*	Returns the position (in a linear representation) of 	*
-*	the upper nearest neighbor of the @id-th site in a 	*
-*	square lattice						*
+*	Calculates Mass Center					                    *
+*****************************************************************/
+double calcMassCenter(int lsize,int no, int *state,int *position,double *coord_cm){
+	int i,id,xi,yi,nstate;
+	double rcm;
+
+	coord_cm[0]=0.;
+	coord_cm[1]=0.;
+	nstate=0;
+	for(i=0; i<no; ++i){
+		id=position[i];
+		yi=(int)(id/lsize);
+		xi=id-yi*lsize;
+
+		coord_cm[0]+=(double)xi*state[i];
+		coord_cm[1]+=(double)yi*state[i];
+		nstate+=state[i];
+	}
+	coord_cm[0]/=(double)nstate;
+	coord_cm[1]/=(double)nstate;
+	
+	rcm=coord_cm[0]*coord_cm[0]+coord_cm[1]*coord_cm[1];
+	rcm=sqrt(rcm);
+
+	return rcm;
+}
+/****************************************************************
+*	Calculates Mass Center for a Homogeneous Case		*
+*****************************************************************/
+double calcMassCenterHomogen(int lsize,int no,int *position,double *coord_cm){
+	int i,id,xi,yi;
+	double rcm;
+
+	coord_cm[0]=0.;
+	coord_cm[1]=0.;
+	for(i=0; i<no; ++i){
+		id=position[i];
+		yi=(int)(id/lsize);
+		xi=id-yi*lsize;
+
+		coord_cm[0]+=(double)xi;
+		coord_cm[1]+=(double)yi;
+	}
+	coord_cm[0]/=(double)no;
+	coord_cm[1]/=(double)no;
+	
+	rcm=coord_cm[0]*coord_cm[0]+coord_cm[1]*coord_cm[1];
+	rcm=sqrt(rcm);
+
+	return rcm;
+}
+/************************************************************************
+*	Calculates Local Mass Center considering a radius of rd             *
+*************************************************************************/
+void calcLocalMassCenter(int lsize,int no,int rd,int *state,int *position,double **coord_cm){
+	int i,id,idi,xi,yi,ll;
+	int r,x,y,xl,xr,yt,yb,xmin,xmax,ymin,ymax;
+	double noi;
+	
+	ll=lsize*lsize;
+	for(i=0; i<no; ++i){
+		idi=position[i];
+		yi=(int)(idi/lsize);
+		xi=idi-yi*lsize;
+		
+		xl=xi-rd;
+		xr=xi+rd;
+		yt=yi-rd*lsize;
+		yb=yi+rd*lsize;
+		
+		xmin=min(xl,xr);
+		xmax=xl+xr-xmin;
+		ymin=min(yt,yb);
+		ymax=yt+yb-ymin;
+
+		noi=0.;
+		coord_cm[i][0]=0.;
+		coord_cm[i][1]=0.;
+		y=ymin;
+		do{
+			x=xmin;
+			do{
+				r=(double)(x*x+y*y);
+				r=sqrt(r);
+				if(r<=rd){
+					id=y*lsize+x;
+					
+					coord_cm[i][0]+=(double)x*state[id];
+					coord_cm[i][1]+=(double)y*state[id];
+					noi+=state[id];
+
+				}
+				++x;
+			}while((x%lsize)!=xmax);
+			++y;
+		}while((y%ll)!=ymax);
+		
+		coord_cm[i][0]/=(double)noi;
+		coord_cm[i][1]/=(double)noi;
+	}
+
+	return;
+}
+/****************************************************************
+*  Calculated the average displacement per agent in a square	* 
+*  lattice system of size lsize X lsize. 			            *
+*  	-posi[] is a list with the agents initial position id's     *
+*  	(in a linearized vector where id=y*lsize+x)		            *
+*  	-posf[] is the agents final position id's		            *
+*  	-na is the number of agents in the system (and the 	        *
+*  	size of the lists posi[] and posf[])			            *
+*								                                *
+*****************************************************************/
+double calcAverageHostDisplacement(int lsize,int na,int *posi,int *posf){
+	int i,id,xi,xf,yi,yf,ll,xmax,xmin,ymax,ymin,dxmax,dymax;
+	double rx,ry,dr,drmed;
+
+	ll=lsize*lsize;
+	dxmax=lsize/2 + 1;
+	dymax=ll/2 + 1;
+	drmed=0.;
+	for(i=0; i<na; ++i){
+		id=posi[i];
+		yi=(int)(id/lsize);
+		xi=id-yi*lsize;
+
+		id=posf[i];
+		yf=(int)(id/lsize);
+		xf=id-yf*lsize;
+
+		xmax=max(xi,xf);
+		xmin=xi+xf-xmax;
+		ymax=max(yi,yf);
+		ymin=yi+yf-ymax;
+
+		rx=(double)((xmax-xmin)%dxmax);//least horizontal distance
+
+		ry=(double)((ymax-ymin)%dymax);//least vertical distance
+		dr=rx*rx+ry*ry;
+		dr=sqrt(dr);
+		drmed+=dr;
+	}
+	drmed/=(double)na;
+
+	return drmed;
+}
+/************************************************************************************************
+*  Calculates the equivalent of a local mass center in an agents system structured in a 	    *
+*  square lattice										                                        *
+*  - r is the range considered									                                *
+*  -lsize is the linear size of the square lattice						                        *
+*  - pos[] is the list with the network id's of the agents (in a linearized version where       *
+*  id=y*lsize+x)										                                        *
+*  - na is the number of agents									                                *
+*  -neighbors[{k-th neighbor}][{id}] is the array with the id's of all the neighbors of 	    *
+*  each agent											                                        *
+*  - state[{id}] is linearized square lattice where each element is the state of the node 	    *
+*  (simplest case os 0 for empty and 1 for occupied)						                    *
+*  - posc[] is the list with the id's of the state center for each agent, being set by 		    *
+*  this routine											                                        * 
+************************************************************************************************/
+void calcAgentsCenter(int r,int na,int lsize,int nn,int *pos,int *state,int **neighbors, int *posc){
+	int i,j,jmax,d,id,idk,idc,xi,yi,xr,yr,xk,yk,xc,yc;
+	double sum_s,sumxs,sumys,da,angle,anglerad;
+
+	if(r>0){
+		for(i=0; i<na; ++i){
+			id=pos[i];
+			yi=(int)(id/lsize);
+			xi=id-yi*lsize;
+			sumxs=(double)xi*state[id];
+			sumys=(double)yi*state[id];
+			sum_s=(double)state[id];
+			for(d=0; d<r; ++d){
+				jmax=r*nn;
+                da=360./((double)d*nn);
+				angle=0.;
+				for(j=0; j<jmax; ++j){
+                    anglerad=((double)Pi)*(angle/180.);
+                    xr=(int)((double)r*cos(anglerad));
+                    yr=(int)((double)r*sin(anglerad));
+                    /*boundary conditions*/
+                    if(xr<0){//left
+                        xk=(xi+xr+lsize)%lsize;
+                    }else{//right
+                        xk=(xi+xr)%lsize;
+                    }
+                    if(yr<0){//up
+                        yk=(yi+yr+lsize)%lsize;
+                    }else{//down
+                        yk=(yi+yr)%lsize;
+                    }
+
+                    idk=yk*lsize+xk;
+
+					sumxs+=(double)xk*state[idk];
+					sumys+=(double)xk*state[idk];
+					sum_s+=(double)state[idk];
+				
+					angle+=da;
+				}
+			}
+			if(sum_s>0.){
+				xc=sumxs/sum_s;
+				yc=sumys/sum_s;
+				idc=(int)round(yc*lsize+xc);
+				posc[i]=idc;
+			}else{
+				posc[i]=pos[i];
+			}
+		}
+	}else{
+		for(i=0; i<na; ++i){
+			posc[i]=pos[i];
+		}
+	}
+
+	return;
+}
+/****************************************************************
+*	Returns the position (in a linear representation) of 	    *
+*	the upper nearest neighbor of the @id-th site in a 	        *
+*	square lattice						                        *
 *****************************************************************/
 int nearestUpNeighbor(int id,int lsize){
 	return ((id-lsize+lsize*lsize)%(lsize*lsize));
 }
 /****************************************************************
-*	Returns the position (in a linear representation) of 	*
-*	the lower nearest neighbor of the @id-th site in a 	*
-*	square lattice						*
+*	Returns the position (in a linear representation) of 	    *
+*	the lower nearest neighbor of the @id-th site in a 	        *
+*	square lattice						                        *
 *****************************************************************/
 int nearestLowerNeighbor(int id,int lsize){
 	return ((id+lsize)%(lsize*lsize));
 }
 /****************************************************************
-*	Returns the position (in a linear representation) of 	*
-*	the nearest neighbor at the right of the @id-th site 	*
-*	in a square lattice					*
+*	Returns the position (in a linear representation) of 	    *
+*	the nearest neighbor at the right of the @id-th site 	    *
+*	in a square lattice					                        *
 *****************************************************************/
 int nearestRightNeighbor(int id,int lsize){
 	return ((id+1)%lsize);
 }
 /****************************************************************
-*	Returns the position (in a linear representation) of 	*
-*	the nearest neighbor at the left of the @id-th site 	*
-*	in a square lattice					*
+*	Returns the position (in a linear representation) of 	    *
+*	the nearest neighbor at the left of the @id-th site 	    *
+*	in a square lattice					                        *
 *****************************************************************/
 int nearestLeftNeighbor(int id,int lsize){
 	return ((id-1+lsize)%lsize);
 }
 /****************************************************************
-*  		Sets a smallworld network			*
+*  		Sets a smallworld network			                    *
 *****************************************************************/
 int setSmallWorld(int lsize,double rfrac, int *con,int *listviz){
 	int i,sites,maxcon;
@@ -496,7 +714,7 @@ int setSmallWorld(int lsize,double rfrac, int *con,int *listviz){
 	return maxcon;
 }
 /********************************************************************************
-*	Rewires a fraction of the links of a network				*
+*	Rewires a fraction of the links of a network				                *
 *********************************************************************************/
 int networkRewiring(int sites,double rfrac,int *con,int *listviz,int *netlink){
 	int i,k,k1,k2,id,numrewiring,iscon,ok;
@@ -561,8 +779,8 @@ int networkRewiring(int sites,double rfrac,int *con,int *listviz,int *netlink){
 	return maxcon;
 }
 /****************************************************************
-*	Connectivity testing: test if two nodes are 		*
-*	connected (directly or indirectly)			*
+*	Connectivity testing: test if two nodes are 		        *
+*	connected (directly or indirectly)			                *
 *****************************************************************/
 int areNodesConnected(int id1, int id2,int sites,int *netlink){
 	int i,k,id,iscon=0;
@@ -601,8 +819,8 @@ int areNodesConnected(int id1, int id2,int sites,int *netlink){
 	return iscon;
 }
 /****************************************************************
-*	Connectivity testing: test if network is fully		*
-*	connected						*
+*	Connectivity testing: test if network is fully		        *
+*	connected						                            *
 *****************************************************************/
 int networkConnectivityTest(int sites,int *con,int **neighbor){
 	int i,j,k,id0,idviz,idvizviz,numvisited,iscon=0;
@@ -643,8 +861,8 @@ int networkConnectivityTest(int sites,int *con,int **neighbor){
 	return iscon;
 }
 /****************************************************************
-*               Set network of a complete graph           	*
-*               (without self-neighboring)			*
+*               Set network of a complete graph           	    *
+*               (without self-neighboring)                      *
 *****************************************************************/
 void setCompleteGraph(int **neighbor,int sites){
         int i,j,*nviz;
@@ -681,12 +899,11 @@ void classifyNeighbors(int **neighbor,int **clneighbor,int nviz,int sites){
 		 exit(1);
 	}
 	
-
-        return;
+    return;
 }
 /********************************************************
-*       Randomly select a neighbor from			*
-*       a neighbors list, from indexes 1d1 to id2-1	*
+*       Randomly select a neighbor from			        *
+*       a neighbors list, from indexes 1d1 to id2-1	    *
 *********************************************************/
 int randNeighborID(int vec_id,int *vec,int id1,int id2,int size){
 	int id_viz,idmax,idmin;
@@ -714,37 +931,37 @@ int randNeighborID(int vec_id,int *vec,int id1,int id2,int size){
 *       Set network links between sites          *
 **************************************************/
 void setNetLinks(int *neighborlist,int *netlink,int *con,int sites){
-        int i,j,viz;
-
-        memset(netlink,0,sizeof(int)*sites*sites);
-        for(i=0; i<sites; ++i){
-                for(j=0; j<con[i]; ++j){
-                        viz=neighborlist[i*sites+j];
-                        netlink[i*sites+viz]=1;
-                        netlink[viz*sites+i]=1;
-                }
+    int i,j,viz;
+    
+    memset(netlink,0,sizeof(int)*sites*sites);
+    for(i=0; i<sites; ++i){
+        for(j=0; j<con[i]; ++j){
+            viz=neighborlist[i*sites+j];
+            netlink[i*sites+viz]=1;
+            netlink[viz*sites+i]=1;
         }
+    }
 
-        return;
+    return;
 }
 /****************************************************
 * Calculates the cumulative probability vector from *
 * a simple probability vector                       *
 *****************************************************/
 void cumulProb(int size, double *prob,double *cprob){
-        int i;
+    int i;
 
 	if(cprob&&prob){
-        	cprob[0]=prob[0];
-        	for(i=1; i<size; ++i){
-			cprob[i]=cprob[i-1]+prob[i];
-        	}
+        cprob[0]=prob[0];
+        for(i=1; i<size; ++i){
+            cprob[i]=cprob[i-1]+prob[i];
+        }
 	}else{
 		printf("Error trying to access vectors prob or cprob in cumulProb()");
 		exit(1);
 	}
 
-        return;
+    return;
 }
 /*********************************************************
  *   return the smallest index k that satisfy vec[k]>nr  *                           
@@ -776,8 +993,8 @@ int upperBoundStrict(double nr,double *vec, int vsize){
 *   position, in the vector, the number belongs to.      *
 *********************************************************/
 int selectEvent(double nr,double *event,int size){
-        int id;
-        double *cprob;
+    int id;
+    double *cprob;
 
 	cprob=(double *)calloc(size,sizeof(double));
 	cumulProb(size,event,cprob);
@@ -793,9 +1010,9 @@ int selectEvent(double nr,double *event,int size){
 *         probability vector                   *
 ************************************************/
 int selectEventCP(double nr,double *cprob,int size){
-        int id;
+    int id;
 
-        id=upperBoundStrict(nr, cprob, size);
+    id=upperBoundStrict(nr, cprob, size);
 
 	return id;
 }
@@ -805,18 +1022,19 @@ int selectEventCP(double nr,double *cprob,int size){
 *           its position in the vector         *
 ************************************************/
 int findMaxElement(int size,double *max_e,double *vec){
-        int i,idm;
+    int i,idm;
 
-        *max_e=vec[0];
+    *max_e=vec[0];
 	idm=0;
-        for(i=1; i<size; ++i){
-                if(vec[i]>*max_e){
-			*max_e=vec[i];
-			idm=i;
-		}
+        
+    for(i=1; i<size; ++i){
+        if(vec[i]>*max_e){
+            *max_e=vec[i];
+            idm=i;
         }
-
-        return idm;
+    }
+        
+    return idm;
 }
 /********************************************************
  * return the smallest number between the @a and @b     *
@@ -830,13 +1048,12 @@ double minNum(double a, double b){
 		min=b;
 	}
 
-
 	return min;
 }
 /****************************************************
- * Create fill a vector with log spaced elements    *
- * 	- range: [m0*10^(e0),mf*10^(ef)]            *
- * 	- number of elements: size                  * 
+* Create fill a vector with log spaced elements     *
+* 	- range: [m0*10^(e0),mf*10^(ef)]                *
+* 	- number of elements: size                      * 
  ****************************************************/
 void logSpacedVec(double *vec,double e0,double ef,double m0, double mf, int size){
 	int i;
@@ -848,25 +1065,97 @@ void logSpacedVec(double *vec,double e0,double ef,double m0, double mf, int size
 
 	return;
 }
-/********************************************************
- *              Build a histogram                       *
- ********************************************************/
-void buildHistogram(double binsize,int nbins,int vsize,double *vec,int *hist){
-        int i,id;
+/****************************************************************
+* 	Calculate the Leinster-Cobbold diversity index		        *
+* 	-z is the linearized matrix of similarities between 	    *
+* 	 types (zij)						                        *
+* 	-p is the vector with the frequencies of each type          *
+* 	-s is the number of types				                    *
+* 	-q is the order of the diversity index			            *
+*****************************************************************/
+double calcLCDiversity(int s, int q, double *p,double *z){
+	int i,j,expo;
+	double diversity;
+	double *zp=NULL;
 
-        for(i=0; i<nbins; ++i){
-                hist[i]=0;
-        }
-        for(i=0; i<vsize; ++i){
-                id=(int)(vec[i]/binsize);
-                ++hist[id];
-        }
+	zp=(double *)malloc(sizeof(double)*s);
+	if(zp==NULL){perror("malloc");	exit(1);}
 
-        return;
+	expo=q-1;
+	diversity=0.;
+	for(i=0; i<s; ++i){
+		zp[i]=0.;
+		for(j=0; j<s; ++j){
+			zp[i]+=z[i*s+j]*p[j];
+		}
+		diversity+=p[i]*pow(zp[i],expo);
+	}
+	diversity=1./pow(diversity,expo);
+
+	free(zp);
+	return diversity;
+}
+/****************************************************************
+ *      Set a similarity vector using a linear dependence	    *
+ *      on the types indexes difference 			            *
+ ****************************************************************/
+void linearSimilarVec(int s,double a,double *zij){
+	int i,j;
+
+	for(i=0; i<s-1; ++i){
+		zij[i*s+i]=1.;
+		for(j=i+1; j<s ; ++j){
+			zij[i*s+j]=1.-(double)(j-i)*a;
+			zij[j*s+i]=1.-(double)(j-i)*a;
+		}
+	}
+
+	return;
 }
 /********************************************************
-*  calculate the root mean square of the elements	* 
-*  from index idi to index idf of a vector vec[]	*
+*              Build a histogram                        *
+*********************************************************/
+void buildHistogram(int nbins,int vsize,double *vec,int *hist){
+    int i,id;
+	double binsize;
+
+	binsize=1./(double)nbins;
+
+    for(i=0; i<nbins; ++i){
+        hist[i]=0;
+    }
+    for(i=0; i<vsize; ++i){
+        id=(int)(vec[i]/binsize);
+        ++hist[id];
+    }
+    
+    return;
+}
+/********************************************************
+*              Build a normalized histogram             *
+********************************************************/
+void buildNormHistogram(int nbins,int vsize,double *vec,double *fhist){
+    int i,id;
+	double binsize;
+
+	binsize=1./(double)nbins;
+    
+    for(i=0; i<nbins; ++i){
+        fhist[i]=0.;
+    }
+    for(i=0; i<vsize; ++i){
+        id=(int)(vec[i]/binsize);
+        fhist[id]+=1.;
+    }
+    for(i=0; i<nbins; ++i){
+        fhist[i]/=(double)vsize;
+    }
+
+    return;
+}
+/********************************************************
+*  calculate the root mean square of the elements	    * 
+*  from index idi to index idf of a vector vec[]	    *
 *********************************************************/
 void calcRMSError(double *vec,int idi, int idf,double *stats){
 	int i,sample;
@@ -876,7 +1165,7 @@ void calcRMSError(double *vec,int idi, int idf,double *stats){
 
 	sample=idf-idi;
 	if(sample>0){
-		for(i=idi; i<=idf; ++i){
+        for(i=idi; i<=idf; ++i){
 			aver+=vec[i];
 		}
 		aver/=(double)sample;
@@ -895,72 +1184,103 @@ void calcRMSError(double *vec,int idi, int idf,double *stats){
 
 	return;
 }
-/***************************************************
-*  calculate spatial corretation for a square      *
-*  lattice type of system (states 0 or 1)          *
-****************************************************/
-double spatialCorr(int *state,int sites, int dist,int right,int down,int **neighbor){
-        int i,j,idvx,idvy;
-        double corrx=0.;
-        double corry=0.;
-        double corr_tot=0.;
+/************************************************
+*  	Find square lattice circle		            *
+*************************************************/
+void findSLCircle(int r,int nviz,int **dxdy_circle){
+	int i,nnodes;
+	double angle,da,anglerad;
+	
+	nnodes=r*nviz;
 
-        for(i=0; i<sites; ++i){
-                idvx=i;
-                idvy=i;
-                for(j=0; j<dist; ++j){
-                        idvx=neighbor[idvx][right];
-                        idvy=neighbor[idvy][down];
-                }
-                corrx+=(double)state[i]*state[idvx];
-                corry+=(double)state[i]*state[idvy];
-        }
-	corr_tot=(corrx+corry)/(2.*sites);
+	angle=0.;
+	da=360./((double)r*nviz);
+	for(i=0; i<nnodes; ++i){
+		anglerad=((double)Pi)*(angle/180.);
+		dxdy_circle[i][0]=(int)((double)r*cos(anglerad));
+                dxdy_circle[i][1]=(int)((double)r*sin(anglerad));
+		angle+=da;
+	}
 
-        return corr_tot;
-}
-/********************************************************
-*  	calculate spatial corretation for a square      *
-*  	lattice type of system in 1 direction only     	*
-*  		(states 0 or 1)				*	
-*********************************************************/
-double spatialCorr1d(int *state,int sites, int dist,int id_direction,int **neighbor){
-        int i,j,idv;
-        double corr_dir=0.;
-
-        for(i=0; i<sites; ++i){
-                idv=i;
-                for(j=0; j<dist; ++j){
-                        idv=neighbor[idv][id_direction];
-                }
-                corr_dir+=(double)state[i]*state[idv];
-        }
-	corr_dir/=(double)sites;
-
-        return corr_dir;
-}
-/****************************************
- * 	Heaviside Step Function		*
- * 	for x in (-1.,1]		*
- ***************************************/
-double stepFuncBounded(double x){
-	return (ceil(x));
+	return;
 }
 /****************************************************************
-*	set cluster labels (Hoshen-Kopelman algorithm) 		*
-*	using a list of occupied sites and the inverse list	*
-*	-list of occupied sites, list, is a DynList struct 	*
-*	(that contains a vector of integers,vec[], an integer 	*
-*	called usize=the number of occupied sites, and an 	*
-*	integer called size=the number of sites)		*
-*	-the first list->usize positions of the list->vec[] 	*
-*	receive the positions of the occupied sites		*
-*	-the last (list->size)-(list->usize) positions receive 	*
-*	the positions of the unoccupied sites			*
-*	-the vector ilist is the inverse list: its indexes are 	*
-*	the site positions, that go from 0 to list->size, and 	*
-*	its elements are the indexes of those positions on the 	*
-*	list of occupied sites, list->vec			* 
+*  calculate spatial corretation for a square lattice		*
+****************************************************************/
+double spatialSLCorr(int lsize, int r,int nviz,double sdifmax,double *state,DynList *listh){
+    int i,j,id,idx,idy,idv,idvx,idvy,nnodes,nh;
+	int **dxdy_circle=NULL;
+    double sdif,corr=0.;
+
+	nh=listh->usize;
+	nnodes=r*nviz;
+	findSLCircle(r,nviz,dxdy_circle);
+
+	for(i=0; i<nh; ++i){
+		id=listh->vec[i];
+		idy=(int)(id/lsize);
+		idx=id-idy*lsize;
+		for(j=0; j<nnodes; ++j){
+			idvx=(idx+dxdy_circle[j][0]+lsize)%lsize;
+			idvy=(idx+dxdy_circle[j][1]+lsize)%lsize;
+			idv=idvx+idvy*lsize;//position id inside belonging to a square lattice circle of radius d=sqrt(dist[0]^2+dist[1]^2)
+			sdif=state[id]-state[idv];
+			if(sdif<0.){
+				sdif=-sdif;
+			}
+			corr+=1.-sdif/sdifmax;
+		}
+	}
+	corr/=(double)(nh*nviz);
+
+	for(i=0; i<nnodes; ++i){
+		free(dxdy_circle[i]);
+	}
+	free(dxdy_circle);
+
+        return corr;
+}
+/********************************************************
+*  	calculate spatial corretation for a square          *
+*  	lattice type of system in 1 direction only     	    *
+*  		(states 0 or 1)				                    *	
+*********************************************************/
+double spatialCorr1d(int dist,int id_direction,double sdifmax,double *state,int **neighbor,DynList *listh){
+    int i,j,id,idv,nh;
+    double sdif,corr_dir=0.;
+
+	nh=listh->usize;
+
+    for(i=0; i<nh; ++i){
+        id=listh->vec[i];
+        idv=id;
+        for(j=0; j<dist; ++j){
+            idv=neighbor[idv][id_direction];
+        }
+        sdif=state[id]-state[idv];
+		if(sdif<0)sdif=-sdif;
+                corr_dir+=1.-(double)sdif/sdifmax;
+        
+    }
+	corr_dir/=(double)nh;
+        
+    return corr_dir;
+}
+/****************************************************************
+*	set cluster labels (Hoshen-Kopelman algorithm) 		        *
+*	using a list of occupied sites and the inverse list	        *
+*	-list of occupied sites, list, is a DynList struct 	        *
+*	(that contains a vector of integers,vec[], an integer 	    *
+*	called usize=the number of occupied sites, and an 	        *
+*	integer called size=the number of sites)		            *
+*	-the first list->usize positions of the list->vec[] 	    *
+*	receive the positions of the occupied sites		            *
+*	-the last (list->size)-(list->usize) positions receive 	    *
+*	the positions of the unoccupied sites			            *
+*	-the vector ilist is the inverse list: its indexes are 	    *
+*	the site positions, that go from 0 to list->size, and 	    *
+*	its elements are the indexes of those positions on the 	    *
+*	list of occupied sites, list->vev                           * 
 *****************************************************************/
 void setClusterLabelsWithList(DynList *list,int *ilist,int **neighbor,int vleft,int vup,int *labels){
 	int i,nl,id,idleft,idlistleft,idup,idlistup;
@@ -1022,7 +1342,7 @@ void setClusterLabelsWithList(DynList *list,int *ilist,int **neighbor,int vleft,
 }
 
 /********************************************************
-* 	Part of the Hoshen-Kopelman algorithm.		*
+* 	Part of the Hoshen-Kopelman algorithm.		        *
 *********************************************************/
 int find(int x,int *lblist){
 	int z,y=x;
@@ -1067,11 +1387,11 @@ int unionFind(int x,int y,int *lblist){
  	return lblist[y1];
  }
 /****************************************************************
-*  Fix cluster label order so labels are =0,1,...,n-1, 		*
+*  Fix cluster label order so labels are =0,1,...,n-1, 		    *
 *  with n=number of clusters. To be used, if necessary, after  	*
-*  the Hoshen-Kopelman algorithm (with the least label of a	* 
+*  the Hoshen-Kopelman algorithm (with the least label of a     * 
 *  cluster being equal to the least node id in the cluster).	*
-*  Returns the number of clusters.				*
+*  Returns the number of clusters.				                *
 *****************************************************************/
 int fixClusterLbOrder(int nid,int *labels){
 	int i,maxlb,nextlb,nextminlb,mlb,mlbf,numclusters;
@@ -1121,9 +1441,9 @@ int fixClusterLbOrder(int nid,int *labels){
 	return numclusters;
 }
 /************************************************************************
-* 	Measure the average cluster size whithout the largest cluster, 	*
-* 	the related standart deviation and the size and label of the 	*
-* 	largest	cluster. Returns size of largest cluster		*
+* 	Measure the average cluster size, 				                    *
+* 	the related standart deviation and the size and label of the 	    *
+* 	largest	cluster. Returns size of largest cluster		            *
 *************************************************************************/
 int calcClusterSizeStats(int nid,int ncl,int *labels,int *clsize,double *stats,ClusterMinimumID *maxclid){
 	int i,averclsize,averclsize2,var;
@@ -1146,8 +1466,8 @@ int calcClusterSizeStats(int nid,int ncl,int *labels,int *clsize,double *stats,C
 		}
 	}
 	if(ncl>1){
-		averclsize=(averclsize-clsize[maxclid->whichLB])/((double)ncl-1.);
-		averclsize2=(averclsize2-clsize[maxclid->whichLB]*clsize[maxclid->whichLB])/((double)ncl-1.);
+		averclsize=averclsize/((double)ncl);
+		averclsize2=averclsize2/((double)ncl);
 		var=averclsize2-averclsize*averclsize;
 		stats[0]=averclsize;
 		stats[1]=sqrt(var);

@@ -10,11 +10,13 @@ then
 	if [ -n "$2"  ]
 	then
 		exe=$2
-		make cleanobj
-		make MACRO=${macro} EXEC=${exe}
-		echo ""
-		echo "To run the executable (recommended):"
-		echo "	nice -20 ./${exe}"
-		echo ""
+    else
+        exe="exe.out"
 	fi
+	make cleanobj
+	make MACRO=${macro} EXEC=${exe}
+	echo ""
+	echo "To run the executable (recommended):"
+	echo "	nice -20 ./${exe}"
+	echo ""
 fi

@@ -58,4 +58,13 @@ void setCI(void);
 *                     Build System                                          *
 *****************************************************************************/
 void setSystem(void);
+/********************************************************
+*       set to zero main variables use to measure       *
+*       time averages                                   *
+*********************************************************/
+void initializeTimeAverages(void);
+/********************************************************
+*       Set System Parameters                           *
+*********************************************************/
+void setSysParVals(void);
 #endif

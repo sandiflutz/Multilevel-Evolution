@@ -6,11 +6,11 @@
 #include"bac.h"
 
 /****************************************************************
- *     cost reduction function caused by negative types         *
- *     of bacteria                                              *
- ***************************************************************/
+*     cost reduction function caused by negative types          *
+*     of bacteria                                               *
+****************************************************************/
 double expCostReduc(double x, double a,double b,double eps){
-	double func;
+    double func;
 
 	if(1.-x<=eps){
 		func=a;
@@ -21,9 +21,9 @@ double expCostReduc(double x, double a,double b,double eps){
 	return func;
 }
 /************************************************************************
- *	update costs multiplicative factor acording to the amount	* 
- *	of negative microbial types					*
- ************************************************************************/
+*	update costs multiplicative factor acording to the amount	        * 
+*	of negative microbial types					                        *
+*************************************************************************/
 void updateCosts(int idh,double mtot,double c0,double *w,double **cvec,double **bstate){
 	int j;
 	double mneg,eps=1e-6;
@@ -47,17 +47,17 @@ void updateCosts(int idh,double mtot,double c0,double *w,double **cvec,double **
 	return;
 }
 /********************************************************
-* 	integration of the microbial equations		*
-* 	using euler method when the cost of helping	*
-* 	depends bacteria abundances			*
- ********************************************************/
+* 	integration of the microbial equations		        *
+* 	using euler method when the cost of helping	        *
+* 	depends bacteria abundances			                *
+*********************************************************/
 void bacDynCostVec(int idh,double dt,double *btmp,double time,double *type_abund,int nv){
 	int j,jpl,jmi;
 	double birth,death,migr_in,migr_out,func;
 	double mut=spar->mu;//mutation rate
-        double birthr=Beta;//birth rate of a neutral bacteria
-        double deathr=Delta;//bacteria death rate
-        double mig=spar->mig;//migration rate
+    double birthr=Beta;//birth rate of a neutral bacteria
+    double deathr=Delta;//bacteria death rate
+    double ht=spar->htrans;//horizontal transmission rate
 	
 	for(j=0; j<TYPES;++j){
 		/*births*/
@@ -73,13 +73,13 @@ void bacDynCostVec(int idh,double dt,double *btmp,double time,double *type_abund
 		}
 		/*death*/
 		death=deathr*spar->micr[idh]*bac[idh*TYPES+j];
-		/*migrations*/
-		migr_out=mig*bac[idh*TYPES+j];//emmigration
+		/*horizontal transmission*/
 
-		//immigration
 		migr_in=0.;
+        migr_out=0.;
 		if(nv>1){//nv is the number of alive hosts in the neighborhood of idh, including idh
-			migr_in=mig*(type_abund[j]-bac[idh*TYPES+j])/((double)nv-1.);//type_abund[j]=abundance of type j in the neighborhood=sum_viz bac[viz][j] (where viz includes idh);
+            migr_in=ht*(type_abund[j]-bac[idh*TYPES+j])/((double)nv-1.);//type_abund[j]=abundance of type j in the neighborhood=sum_viz bac[viz][j] (where viz includes idh);
+            migr_out=ht*bac[idh*TYPES+j];
 		}
 		func=birth-death-migr_out+migr_in;
 		btmp[idh*TYPES+j]=bac[idh*TYPES+j]+func*dt;
@@ -88,17 +88,17 @@ void bacDynCostVec(int idh,double dt,double *btmp,double time,double *type_abund
 	return;
 }
 /********************************************************
-* 	integration of the microbial equations		*
-* 	using euler method				*
- ********************************************************/
+* 	integration of the microbial equations		        *
+* 	using euler method				                    *
+*********************************************************/
 void bacDyn(int idh,double dt,double *btmp,double time,double *type_abund,int nv){
 	int j,jpl,jmi;
 	double birth,death,migr_in,migr_out,func;
 	double mut=spar->mu;//mutation rate
 	double cost=spar->cost;//cost of helping for the most helpfull type
-        double birthr=Beta;//birth rate of a neutral bacteria
-        double deathr=Delta;//bacteria death rate
-        double mig=spar->mig;//migration rate
+    double birthr=Beta;//birth rate of a neutral bacteria
+    double deathr=Delta;//bacteria death rate
+    double ht=spar->htrans;//migration rate
 
 
 	for(j=0; j<TYPES;++j){
@@ -120,8 +120,8 @@ void bacDyn(int idh,double dt,double *btmp,double time,double *type_abund,int nv
 		migr_in=0.;
 		migr_out=0.;
 		if(nv>1){//nv is the number of alive hosts in the neighborhood of idh, including idh
-			migr_out=mig*bac[idh*TYPES+j];//emmigration
-			migr_in=mig*(type_abund[j]-bac[idh*TYPES+j])/((double)nv-1.);//type_abund[j]=abundance of type j in the neighborhood=sum_viz bac[viz][j] (where viz includes idh);
+			migr_out=ht*bac[idh*TYPES+j];
+			migr_in=ht*(type_abund[j]-bac[idh*TYPES+j])/((double)nv-1.);//type_abund[j]=abundance of type j in the neighborhood=sum_viz bac[viz][j] (where viz includes idh);
 		}
 		func=birth-death-migr_out+migr_in;
 		btmp[idh*TYPES+j]=bac[idh*TYPES+j]+func*dt;
@@ -130,8 +130,8 @@ void bacDyn(int idh,double dt,double *btmp,double time,double *type_abund,int nv
 	return;
 }
 /****************************************************************
- * Microbial layer evolution (for a time interval=dt)	*
- ****************************************************************/
+* Microbial layer evolution (for a time interval=dt)	        *
+*****************************************************************/
 void evoBac(double dt,double time){
 	int i,j,idh,nh;
 	double *bac_tmp,*type_abund;
@@ -150,39 +150,37 @@ void evoBac(double dt,double time){
 	#else
 	int nv,k,idviz;
 	#endif
-
 	
 	bac_tmp=(double *)calloc(N*TYPES,sizeof(double));
 	
 	#if (Tneg>0)//with negative type the cost depends on negative types abundances
-        for(i=0; i<nh; ++i){
-                idh=listh->vec[i];
-		updateCosts(idh,spar->micr[idh],spar->inv,spar->cost,costvec,bac);
+    for(i=0; i<nh; ++i){
+        idh=listh->vec[i];
+        updateCosts(idh,spar->micr[idh],spar->inv,spar->cost,costvec,bac);
 	}
-        for(i=0; i<nh; ++i){
-                idh=listh->vec[i];
-
-		#if (NETWORK==0)//complete graph
-		bacDynCostVec(idh,dt,bac_tmp,time,type_abund,nh);
-                #elif (NETWORK==1)//square lattice
+        
+    for(i=0; i<nh; ++i){
+        idh=listh->vec[i];
+        #if (NETWORK==0)//complete graph
+        bacDynCostVec(idh,dt,bac_tmp,time,type_abund,nh);
+        #elif (NETWORK==1)//square lattice
 		nv=(1.-rho_e[idh])*(double)VIZ+1;
-		
 		for(j=0; j<TYPES; ++j){
 			type_abund[j]=bac[idh*TYPES+j];
 		}
 
 		if(nv>1){
-			for(k=0; k<VIZ; ++k){
-				idviz=neighbor[idh][k];
+            for(k=0; k<VIZ; ++k){
+                idviz=neighbor[idh][k];
 				if(host[idviz]==1){
 					for(j=0; j<TYPES; ++j){
 						type_abund[j]+=bac[idviz*TYPES+j];
 					}
-				}
+                }
 			}
 		}
 		bacDynCostVec(idh,dt,bac_tmp,time,type_abund,nv);
-                #else//small-world
+        #else//small-world
 		nv=(1.-rho_e[idh])*(double)con[idh]+1;
 		
 		for(j=0; j<TYPES; ++j){
@@ -200,17 +198,16 @@ void evoBac(double dt,double time){
 			}
 		}
 		bacDynCostVec(idh,dt,bac_tmp,time,type_abund,nv);
-                #endif
+             
+        #endif
 	}
 	#else//no negative type: cost rate is gamma*inv[type]
-        for(i=0; i<nh; ++i){
-                idh=listh->vec[i];
-
+    for(i=0; i<nh; ++i){
+        idh=listh->vec[i];
 		#if (NETWORK==0)//complete graph
 		bacDyn(idh,dt,bac_tmp,time,type_abund,nh);
-                #elif(NETWORK==1)//square lattice
-		nv=(1.-rho_e[idh])*(double)VIZ+1;
-		
+        #elif(NETWORK==1)//square lattice
+		nv=(1.-rho_e[idh])*(double)VIZ+1;//number of host neighbors
 		for(j=0; j<TYPES; ++j){
 			type_abund[j]=bac[idh*TYPES+j];
 		}
@@ -226,9 +223,8 @@ void evoBac(double dt,double time){
 			}
 		}
 		bacDyn(idh,dt,bac_tmp,time,type_abund,nv);
-                #else//small-world
-		nv=(1.-rho_e[idh])*(double)con[idh]+1;
-		
+        #else//small-world
+		nv=(1.-rho_e[idh])*(double)con[idh]+1;//number of host neighbors
 		for(j=0; j<TYPES; ++j){
 			type_abund[j]=bac[idh*TYPES+j];
 		}
@@ -237,28 +233,39 @@ void evoBac(double dt,double time){
 			for(k=0; k<con[idh]; ++k){
 				idviz=neighbor[idh][k];
 				if(host[idviz]==1){
-					for(j=0; j<TYPES; ++j){
+                    for(j=0; j<TYPES; ++j){
 						type_abund[j]+=bac[idviz*TYPES+j];
 					}
-				}
+                }
 			}
 		}
 		bacDyn(idh,dt,bac_tmp,time,type_abund,nv);
-                #endif
+        #endif
 	}
 	#endif
 
-
-
 	//updating microbial states
+	mdaver->wsys=0.;
+	mdaver->averwi=0.;
+	mdaver->allmicr=0.;
 	for(i=0; i<nh; ++i){
 		idh=listh->vec[i];
 		spar->micr[idh]=0.;
+		sw[idh]=0.;
 		for(j=0;j<TYPES; ++j){
 			bac[idh*TYPES+j]=bac_tmp[idh*TYPES+j];
 			spar->micr[idh]+=bac[idh*TYPES+j];
+			sw[idh]+=spar->inv[j]*bac[idh*TYPES+j];//unormalized host accumulated investment
 		}
+        mdaver->wsys+=sw[idh];
+        mdaver->averwi+=sw[idh]/spar->micr[idh];
+        mdaver->allmicr+=spar->micr[idh];//microbial abundance in the host population
 	}
+
+    mdaver->wsys/=mdaver->allmicr;
+    mdaver->averwi/=(double)mdaver->nhosts;
+	
+    arehostvarsuptodate=1;
 
 	free(bac_tmp);
 	free(type_abund);

@@ -8,6 +8,7 @@
 #include"bac.h"
 #include"evo.h"
 #include"measures.h"
+#include"errordealer.h"
 /*****************declaring routines order**************************/
 void callSetSystem(void);
 void freeMemory(void);
@@ -20,14 +21,17 @@ int main(void){
 	/*setting the system*/
 	callSetSystem();
 	/**********/
-        
-	if((spar->plr>0.)&&(LONG_RANGE_MIG==0)){
-		printf("\nWarning: you are trying to run a simulation with a fraction plr=%0.2f of long-range migration while the long-range migration option is turned off (LONG_RANGE_MIG is 0). To turn long-range migrations on the host level, change the value of the constant LONG_RANGE_MIG on includes/globals.h \n",spar->plr);
-		exit(1);
+
+    #if (LONG_RANGE_MIG==0)
+	if(spar->plr>0.){
+        char *message;
+        message=(char *)malloc(sizeof(char)*100);
+        sprintf(message,"long-range migration is turned off but Plr>0");
+        printWarningMessage(message);
+        free(message);
+        exit(1);
 	}
-#ifdef MULTIPLE_COSTS_WxT
-	averInvXtMultipleCosts(&event,&mevent);
-#endif
+    #endif
 #ifdef TMEAS
 	allocateMemTM();
 	if(NF==1){
@@ -39,7 +43,7 @@ int main(void){
 	#ifdef AVERINVxT
 	int i;
 	for(i=0; i<SAMPLE; ++i){
-        	openFiles();
+        	openFiles_TM();
 		callSysDynamics(&event,&mevent);
 		closeFiles();
 		stime->Tnow=0.;
@@ -53,67 +57,36 @@ int main(void){
 	#ifdef INV_DIST
 	callSysDynamics(&event,&mevent);
 	#endif
-	#ifdef CORRHxT
-        openFiles();
-	callSysDynamics(&event,&mevent);
-	closeFiles();
-	#endif
-	#ifdef CORRWxT
-        openFiles();
+	#ifdef CORRxT
+    openFiles_TM();
 	callSysDynamics(&event,&mevent);
 	closeFiles();
 	#endif
 	#ifdef CLUSTERSxT
-        openFiles();
+    openFiles_TM();
 	callSysDynamics(&event,&mevent);
 	closeFiles();
 	#endif
 	#ifdef CLUSTERS_DISTxT
-        openFiles();
+    openFiles_TM();
 	callSysDynamics(&event,&mevent);
 	closeFiles();
-	#endif
-	#ifdef INV_LDIL_DISTxT
-	int i;
-	for(i=0; i<SAMPLE; ++i){
-		openFiles();
-		callSysDynamics(&event,&mevent);
-		closeFiles();
-		stime->Tnow=0.;
-		stime->saveT=0.;
-		setCI();
-	}
-	#endif
-	#ifdef LARGESTCL_INVDIST
-        openFiles();
-	callSysDynamics(&event,&mevent);
-	closeFiles();
-	#endif
-	#ifdef HIST_PAIRS
-        openFiles();
-	callSysDynamics(&event,&mevent);
-	closeFiles();
-	#endif
-	#ifdef ISOLATED_HOSTS_INVxT
-	int i;
-	for(i=0; i<SAMPLE; ++i){
-		openFiles();
-		callSysDynamics(&event,&mevent);
-		closeFiles();
-		stime->Tnow=0.;
-		stime->saveT=0.;
-		setCI();
-	}
 	#endif
 	#ifdef NUMHEVENTSxT
-        openFiles();
+    openFiles_TM();
 	callSysDynamics(&event,&mevent);
 	closeFiles();
 	#endif
-	#ifdef DIFBACOMPxT
-        openFiles();
-	callSysDynamics(&event,&mevent);
-	closeFiles();
+	#ifdef LCDIVERSxT
+	int i;
+	for(i=0; i<SAMPLE; ++i){
+        openFiles_TM();
+		callSysDynamics(&event,&mevent);
+		closeFiles();
+		stime->Tnow=0.;
+		stime->saveT=0.;
+		setCI();
+	}
 	#endif
 	freeMemTM();
 #endif
@@ -121,23 +94,26 @@ int main(void){
 	int i;
 	stime->saveT=0.;
 	for(i=0; i<SAMPLE; ++i){
+        openFiles_ESM();
 		#ifdef AVINVxRH
 		averInvXrh(&event,&mevent);
 		#endif
 		#ifdef AVINVxGH
 		averInvXgh(&event,&mevent);
 		#endif
-		#ifdef AVINVxMB
-		averInvXmb(&event,&mevent,1e-6,0.004);
+		#ifdef AVINVxHT
+		averInvXht(&event,&mevent,1e-6,0.004);
 		#endif
 		#ifdef AVINVxCOST
 		averInvXcost(&event,&mevent);
 		#endif
 		#ifdef AVINVxPlr
 		if(LONG_RANGE_MIG==0){
-			printf("\nWarning:\nyou are trying to run a simulation that uses the fraction of host long-range migration (Plr or spar->plr)\n\
-different than zero while the long-range migration option is turned off (LONG_RANGE_MIG is currently 0).\n\
-To turn long-range migrations on, change the value of the constant LONG_RANGE_MIG on 'includes/globals.h'.\n\n");
+            char *message;
+            message=(char *)malloc(sizeof(char)*150);
+			sprintf(message,"long-range migration is turned off but you want to measure avrInvXplrPlr");
+            printWarningMessage(message);
+            free(message);
 			exit(1);
 		}
 		averInvXplr(&event,&mevent);
@@ -151,29 +127,12 @@ To turn long-range migrations on, change the value of the constant LONG_RANGE_MI
 		#ifdef MHxPLRxAVINV
 		mhXplrXw(&event,&mevent);
 		#endif
-		#ifdef COSTxMBxAVINV
-		costXmbXw(&event,&mevent);
+		#ifdef COSTxHTxAVINV
+		costXhtXw(&event,&mevent);
 		#endif
-		#ifdef COSTxPLRxAVINV
-		if(LONG_RANGE_MIG==0){
-			printf("\nWarning:\nyou are trying to run a simulation that uses the fraction of host long-range migration (Plr or spar->plr)\n\
-different than zero while the long-range migration option is turned off (LONG_RANGE_MIG is currently 0).\n\
-To turn long-range migrations on, change the value of the constant LONG_RANGE_MIG on 'includes/globals.h'.\n\n");
-			exit(1);
-		}
-		costXplrXw(&event,&mevent);
-		#endif
-		#ifdef INVDISTCLxPLR
-		if(LONG_RANGE_MIG==0){
-			printf("\nWarning:\nyou are trying to run a simulation that uses the fraction of host long-range migration (Plr or spar->plr)\n\
-different than zero while the long-range migration option is turned off (LONG_RANGE_MIG is currently 0).\n\
-To turn long-range migrations on, change the value of the constant LONG_RANGE_MIG on 'includes/globals.h'.\n\n");
-			exit(1);
-		}
-
-		clustersInvDistXplr(&event,&mevent);
-		#endif
+		closeFiles();
 	}
+	freeMemTM();
 #endif
 
 	freeMemory();
@@ -199,16 +158,15 @@ void freeMemory(void){
 	if(bac){
 		free(bac);
 	}
+	if(sw){
+		free(sw);
+	}
 	#if (Tneg>0)
 	if(costvec){
 		free(costvec);
 	}
 	#endif
         
-	if(dtVec){
-		free(dtVec);
-	}
-
 	//Structs and their arrays
 	if(spar->inv){
 		free(spar->inv);
@@ -255,8 +213,12 @@ void freeMemory(void){
 	if(listh){
 		free(listh);
 	}
-	if(sysmeas){
-		free(sysmeas);
+
+	if(mdaver){
+		free(mdaver);
+	}
+	if(taver){
+		free(taver);
 	}
 	#ifdef NUMHEVENTSxT
 	if(meas){

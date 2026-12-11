@@ -4,11 +4,12 @@
 #define Pi 3.14159265358979323846  
 #define max(a,b) (a>b?a:b)
 #define min(a,b) (a>b?b:a)
+#define truncFstep(a) (a==0.?0:1)
 /********structs*********************************************/
 typedef struct{
-        int *vec;//list of integers: vec[i]=id 
-        int size;//real size
-        int usize;//size of the part being used (usize<=size)
+    int *vec;//list of integers: vec[i]=id 
+    int size;//real size
+    int usize;//size of the part being used (usize<=size)
 }DynList;//(fake) dynamic list
 
 typedef struct{
@@ -21,13 +22,13 @@ typedef struct{
 	int whichLB;
 }ClusterMinimumID;
 /********************************************************
- *                 Factorial                            *
- ********************************************************/
+*                 Factorial                             *
+********************************************************/
 long int factorial(int n);
 /********************************************************
 *   Normal Distribution: calculates and returns         *
-*   the probability density function value of a 
-*   stardart normal in x				*
+*   the probability density function value of a         *
+*   stardart normal in x				                *
 ********************************************************/
 double normalProb(double x);
 /****************************************************************
@@ -54,7 +55,7 @@ double normalCDF(double x);
 double gaussRandNum(double mean, double sigma);
 /*******************************************************************
 *     Generate a gaussian random number (from a truncated dist.)   *
-******************************************************************/
+*******************************************************************/
 double truncGaussRandNum(double mean, double sigma,double xmin,double xmax);
 /****************************************************************
 *       Generate a sample of normaly distributed                *
@@ -112,9 +113,9 @@ void searchLiveNeighbors(int sa,int idh,int *state,int **neighbors,DynList *aliv
 ************************************************************************************/
 void searchEmptyNeighbors(int se,int idh,int *state,int **neighbors,DynList *empty_viz);
 /************************************************************************************
-*    find the number of live neighbors using the neighbors matrix and              *
-*    the list of live hosts. Store live neighbors positions                        *
-*    If the nh*maxviz<nh/2 choose this instead (where nh is the number if live     * 
+*    find the number of live neighbors using the neighbors matrix and               *
+*    the list of live hosts. Store live neighbors positions                         *
+*    If the nh*maxviz<nh/2 choose this instead (where nh is the number if live      * 
 *    hosts ans maxviz in the number of neighbors)                                   *
 ************************************************************************************/
 void searchAllLiveNeighbors(int dead,int sites,int nh,int maxviz,int *listh,int *host,int **neighbor,int *nviz,int *list_aviz);
@@ -129,6 +130,45 @@ void searchAllLiveLinks(int sites,int nh,int *listh,int *netlink,int *nviz,int *
 * Set neighbors for a square lattice network     *
 **************************************************/
 void squareLattice(int **neighbor,int viz,int lsize);
+/****************************************************************
+*       Calculates Mass Center                                  *
+*****************************************************************/
+double calcMassCenter(int lsize,int no, int *state,int *position,double *coord_cm);
+/****************************************************************
+*       Calculates Mass Center for a Homogeneous Case           *
+*****************************************************************/
+double calcMassCenterHomogen(int lsize,int no,int *position,double *coord_cm);
+/************************************************************************
+*       Calculates Local Mass Center considering a radius of rd         *
+*************************************************************************/
+void calcLocalMassCenter(int lsize,int no,int rd,int *state,int *position,double **coord_cm);
+/****************************************************************
+*  Calculated the average displacement per agent in a square    *
+*  lattice system of size lsize X lsize.                        *
+*       -posi[] is a list with the agents initial position id's *
+*       (in a linearized vector where id=y*lsize+x)             *
+*       -posf[] is the agents final position id's               *
+*       -na is the number of agents in the system (and the      *
+*       size of the lists posi[] and posf[])                    *
+*                                                               *
+*****************************************************************/
+double calcAverageHostDisplacement(int lsize,int na,int *posi,int *posf);
+/************************************************************************************************
+*  Calculates the equivalent of a local mass center in an agents system structured in a         *
+*  square lattice                                                                               *
+*  - r is the range considered                                                                  *
+*  -lsize is the linear size of the square lattice                                              *
+*  - pos[] is the list with the network id's of the agents (in a linearized version where       *
+*  id=y*lsize+x)                                                                                *
+*  - na is the number of agents                                                                 *
+*  -neighbors[{k-th neighbor}][{id}] is the array with the id's of all the neighbors of         *
+*  each agent                                                                                   *
+*  - state[{id}] is linearized square lattice where each element is the state of the node       *
+*  (simplest case os 0 for empty and 1 for occupied)                                            *
+*  - posc[] is the list with the id's of the state center for each agent, being set by          *
+*  this routine                                                                                 *
+************************************************************************************************/
+void calcAgentsCenter(int r,int na,int lsize,int nn,int *pos,int *state,int **neighbors, int *posc);
 /****************************************************************
 *       Returns the position (in a linear representation) of    *
 *       the upper nearest neighbor of the @id-th site in a      *
@@ -228,30 +268,46 @@ double minNum(double a, double b);
  *	Create fill a vector with log spaced elements	*
  ********************************************************/
 void logSpacedVec(double *vec,double e0,double ef,double m0, double mf, int size);
+/****************************************************************
+*       Calculate the Leinster-Cobbold diversity index          *
+*       -z is the linearized matrix of similarities between     *
+*        types (zij)                                            *
+*       -p is the vector with the frequencies of each type      *
+*       -s is the number of types                               *
+*       -q is the order of the diversity index                  *
+*****************************************************************/
+double calcLCDiversity(int s, int q, double *p,double *z);
+/****************************************************************
+ *      Set a similarity vector using a linear dependence       *
+ *      on the types indexes difference                         *
+ ****************************************************************/
+void linearSimilarVec(int s,double a,double *zij);
 /********************************************************
  * 		Build a histogram			*
  ********************************************************/
-void buildHistogram(double binsize,int nbins,int visize,double *vec,int *hist);
+void buildHistogram(int nbins,int visize,double *vec,int *hist);
+/********************************************************
+*              Build a normalized histogram             *
+********************************************************/
+void buildNormHistogram(int nbins,int vsize,double *vec,double *fhist);
 /********************************************************
 *  calculate the root mean square of the elements       *
 *  from index idi to index idf of a vector vec[]        *
 *********************************************************/
 void calcRMSError(double *vec,int idi, int idf,double *stats);
-/***************************************************
-*  calculate spatial corretation for a square      *
-*  lattice type of system                          *
-****************************************************/
-double spatialCorr(int *state,int sites, int dist,int right,int down,int **neighbor);
+/************************************************
+*       Find square lattice circle              *
+*************************************************/
+void findSLCircle(int r,int nviz,int **dxdy_circle);
+/****************************************************************
+*  calculate spatial corretation for a square lattice           *
+****************************************************************/
+double spatialSLCorr(int lsize, int r,int nviz,double sdifmax,double *state,DynList *listh);
 /***************************************************
 *  calculate spatial corretation for a square      *
 *  lattice type of system in 1 direction only      *
 ****************************************************/
-double spatialCorr1d(int *state,int sites, int dist,int id_direction,int **neighbor);
-/****************************************
- *      Heaviside Step Function         *
- *      for x in (-1.,1]                *
- ***************************************/
-double stepFuncBounded(double x);
+double spatialCorr1d(int dist,int id_direction,double sdifmax,double *state,int **neighbor,DynList *listh);
 /****************************************************************
 *       set cluster labels (Hoshen-Kopelman algorithm)          *
 *****************************************************************/
