@@ -28,8 +28,6 @@
 *     related to time measuraments                         *
 ************************************************************/
 void allocateMemTM(void){
-	int i;
-
 	/**generic file struct to use for storing data during the system evolution**/
 	gfile = malloc(sizeof(GenFile));
         
@@ -43,52 +41,34 @@ void allocateMemTM(void){
 
     char *ngeral=(char *)calloc(200,sizeof(char));
     char *ntneg = (char *)calloc(50,sizeof(char));
-	int npar=2,mul,nf;
-    char nparam[npar][10];
-    double expo,param[npar];
-    param[0]=spar->mu;
-    param[1]=spar->htrans;
-	for(i=0; i<npar; ++i){
-        if(param[i]==0.){
-            sprintf(nparam[i],"0");
-        }else{
-            expo=floor(log10(param[i]));
-            mul=ceil(param[i]/pow(10.,expo));
-            nf=0;
-            while(ceil(param[i]/pow(10.,expo))!=(int)(param[i]/pow(10.,expo))){
-                --expo;
-                mul=ceil(param[i]/pow(10.,expo));
-                ++nf;
-            }
-            sprintf(nparam[i],"%de%d",mul,(int)expo);
-        }
-    }
 	#if (NETWORK==0)
 		#if (CI!=1)
-        	sprintf(ngeral,"CG_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f_CI%d",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost,CI);
+        	sprintf(ngeral,"CG_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f_CI%d",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost,CI);
 		#else
-        	sprintf(ngeral,"CG_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost);
+        	sprintf(ngeral,"CG_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost);
 		#endif
 	#elif (NETWORK==1)
 		#if (CI!=1)
-        	sprintf(ngeral,"SL_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f_rmh%d_plr%0.2f_mh%0.1f_MT%d_CI%d",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost,spar->rmigh,spar->plr,spar->mh,MIGRATION_TYPE,CI);
+        	sprintf(ngeral,"SL_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f_rmh%d_plr%0.2f_mh%0.1f_MT%d_CI%d",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost,spar->rmigh,spar->plr,spar->mh,MIGRATION_TYPE,CI);
 		#else
-        	sprintf(ngeral,"SL_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f_rmh%d_plr%0.2f_mh%0.1f_MT%d",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost,spar->rmigh,spar->plr,spar->mh,MIGRATION_TYPE);
+        	sprintf(ngeral,"SL_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f_rmh%d_plr%0.2f_mh%0.1f_MT%d",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost,spar->rmigh,spar->plr,spar->mh,MIGRATION_TYPE);
 		#endif
 	#else //smallworld
 		#if (CI!=1)
-        	sprintf(ngeral,"SW_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f_rmh%d_psw%0.1f_mh%0.1f_MT%d_CI%d",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost,spar->rmigh,Psw,plr,spar->mh,MIGRATION_TYPE,CI);
+        	sprintf(ngeral,"SW_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f_rmh%d_psw%0.1f_mh%0.1f_MT%d_CI%d",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost,spar->rmigh,Psw,plr,spar->mh,MIGRATION_TYPE,CI);
 		#else
-        	sprintf(ngeral,"SW_L%d_Ty%d_Kh%d_mu%s_ht%s_cost%0.2f_rmh%d_psw%0.1f_mh%0.1f_MT%d",L,TYPES,spar->kh,nparam[0],nparam[1],spar->cost,spar->rmigh,Psw,plr,spar->mh,MIGRATION_TYPE);
+        	sprintf(ngeral,"SW_L%d_Ty%d_Kh%d_mu%.1e_ht%.1e_cost%0.2f_rmh%d_psw%0.1f_mh%0.1f_MT%d",L,TYPES,spar->kh,spar->mu,spar->htrans,spar->cost,spar->rmigh,Psw,plr,spar->mh,MIGRATION_TYPE);
 		#endif
 	#endif
                 
 	#if (Tneg>0)
 	sprintf(ntneg,"_Tpos%d_Tneg%d_CRnnA%d_CRnnB%0.1f_CRnpA%d_CRnpB%0.1f",Tpos,Tneg,(int)CRnn0,CRnn1,(int)CRnp0,CRnp1);
-	#else
-	sprintf(ntneg,"");
-	#endif
     sprintf(gfile->fname,"%s%s",ngeral,ntneg);
+	#else
+    sprintf(gfile->fname,"%s",ngeral);
+	#endif
+
+    /*Freeing allocated memory*/
     free(ngeral);
     free(ntneg);
 

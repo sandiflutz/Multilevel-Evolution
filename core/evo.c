@@ -8,6 +8,7 @@
 #include"evo.h"
 #include"bac.h"
 #include"measures.h"
+#include"errordealer.h"
 
 /****************************************************************
 *           Host reproduction rate function                    *
@@ -108,9 +109,6 @@ void updateHostVariables(void){
 	return;
 }
 /************************************************************
-*       Update host birth and death rate   		            *
-************************************************************/
-/************************************************************
 *       Set host birth and death rates   		            *
 ************************************************************/
 void addTimeAverages(void){
@@ -141,14 +139,14 @@ void setHostBDRates(Event *event){
 	d_cte=setHDrate(listh->vec[0],(b_cte/((double)spar->kh)));
 
     event->sizeE=(2*nh);//# of possible host events (birth or death for each host)
-//	if(event->ratesE){
 		
     free(event->ratesE);
     event->ratesE=NULL;
-//	}
 	event->ratesE=(double *)malloc(sizeof(double)*event->sizeE);
 	if(!event->ratesE){
-		printf("It wasn't possible to allocate memory for vector event->ratesE.\n");
+        char name_vec[20];
+        sprintf(name_vec,"event->ratesE");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}	
 	updateHostVariables();
@@ -156,6 +154,7 @@ void setHostBDRates(Event *event){
     //birth and death events
 	for(i=0; i<nh; ++i){
 		idh=listh->vec[i];
+        //birth rate
         event->ratesE[i]=setHBrate(idh,b_cte,sb);
         //death rate
 		event->ratesE[i+nh]=d_cte;
@@ -174,13 +173,15 @@ void setHostMigRates(Event *mevent){
 	mig_cte=spar->mh*Beta/(double)spar->gh;
 	
 	mevent->sizeE=nh;
-//	if(mevent->ratesE){
-		free(mevent->ratesE);
-		mevent->ratesE=NULL;
-//	}
-	mevent->ratesE=(double *)malloc(sizeof(double)*mevent->sizeE);
+    
+    free(mevent->ratesE);
+    mevent->ratesE=NULL;
+	
+    mevent->ratesE=(double *)malloc(sizeof(double)*mevent->sizeE);
 	if(!mevent->ratesE){
-		printf("It wasn't possible to allocate memory for mevent->ratesE.\n");
+        char name_vec[20];
+        sprintf(name_vec,"mevent->ratesE");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 
@@ -210,14 +211,13 @@ void setHostMigRates(Event *mevent){
 *****************************************************************/
 void setCumulativeRates(Event *event){
 	
-  //  if(event->cprobE){
-        free(event->cprobE);
-        event->cprobE=NULL;
-  //  }
+    free(event->cprobE);
+    event->cprobE=NULL;
 	event->cprobE=(double *)malloc(sizeof(double)*event->sizeE);
 	if(!event->cprobE){
-        event->cprobE=(double *)calloc(event->sizeE,sizeof(double));
-		printf("It wasn't possible to allocate memory for mevent->cprobE.\n");
+        char name_vec[20];
+        sprintf(name_vec,"event->cprobE");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 
@@ -239,13 +239,17 @@ void setMicrKidsNorm(int idp, int idk){
 
 	gaussample = (double *)calloc(SAMPLE,sizeof(double));
 	if(!gaussample){
-		printf("It wasn't possible to allocate memory for vector gaussample on setMicrKidsNorm().\n");
+        char name_vec[20];
+        sprintf(name_vec,"gaussample");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 
 	cprob=(double *)calloc(TYPES,sizeof(double));//cumulative probability for the bacteria types
 	if(!cprob){
-		printf("It wasn't possible to allocate memory for vector cprob on setMicrKidsNorm().\n");
+        char name_vec[20];
+        sprintf(name_vec,"cprob");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	cprob[0]=bac[idp*TYPES]/spar->micr[idp];
@@ -267,7 +271,6 @@ void setMicrKidsNorm(int idp, int idk){
 		norm+=fk;
 		++ns;
 	}
-
 
     free(cprob);
     cprob=NULL;
@@ -300,7 +303,9 @@ void setMicrKidsPoiss(int idp, int idk){
     cprob=(double *)malloc(sizeof(double)*TYPES);//cumulative probability for the bacteria types
     
     if(!cprob){
-        printf("It wasn't possible to allocate memory for vector cprob on setMicrKidsPois().\n");
+        char name_vec[20];
+        sprintf(name_vec,"cprob");
+        printMemAllocErrorMessage(name_vec);
         exit(1);
     }
         
@@ -311,7 +316,9 @@ void setMicrKidsPoiss(int idp, int idk){
     }
     typeslist=(int *)malloc(sizeof(int)*TYPES);//cumulative probability for the bacteria types
     if(!typeslist){
-        printf("It wasn't possible to allocate memory for vector typeslist on setMicrKidsPois().\n");
+        char name_vec[20];
+        sprintf(name_vec,"typeslist");
+        printMemAllocErrorMessage(name_vec);
         exit(1);
     }
     nt=0;
@@ -482,20 +489,14 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
 
     nh=listh->usize;
 
-    if(host[id1]==host[id2]){
-        double rhoetmp=rho_e[id1];
-        rho_e[id1]=rho_e[id2];
-        rho_e[id2]=rhoetmp;
-    }else{
-        int k,idviz1,idviz2,idlk,g1,g2;
+    if(host[id1]!=host[id2]){
+        int k,idviz1,idviz2,idlk;
         double drhoe1=(double)(1-2*host[id1])/VIZ;//-1/VIZ or 1/VIZ
         double drhoe2=(double)(1-2*host[id2])/VIZ;
-        g1=0;
-        g2=0;
 
         for(k=0; k<VIZ; ++k){
             idviz1=neighbor[id1][k];
-            if(idviz1!=id2){
+            if(idviz1!=id2){//idviz1 is the position of a neighbor of id1 (that may or may not be occupied) that didn't migrate (only state at id1 an id2 migrated)
                 /*update frac. of empty spaces of idviz1*/
                 rho_e[idviz1]+=drhoe1;
     
@@ -504,6 +505,8 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
                     idlk=inverselisth[idviz1];
                     event->ratesE[idlk]=setHBrate(idviz1,ra,rb);
                 }
+            }else{//if id1 and id2 are neighboring sites
+                rho_e[id1]=rho_e[id1]+(host[id2]-host[id1])/(double)VIZ;
             }
             idviz2=neighbor[id2][k];
             if(idviz2!=id1){
@@ -515,15 +518,10 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
                     idlk=inverselisth[idviz2];
                     event->ratesE[idlk]=setHBrate(idviz2,ra,rb);
                 }
+            }else{
+                rho_e[id2]=rho_e[id2]+(host[id1]-host[id2])/(double)VIZ;
             }
-
-            g1+=host[idviz1];
-            g2+=host[idviz2];
         }
-        
-        /*update frac. of empty spaces for position id1 and id2*/
-        rho_e[id1]=1.-(double)g1/VIZ;
-        rho_e[id2]=1.-(double)g2/VIZ;
     }
 
     /*update reproduction rate at position id1 (if id1 is occupied)*/
@@ -556,7 +554,19 @@ int chooseMigSiteConDis(int id, int rf){
 	listviz.size=N;
 	listviz.usize=0;
 	listviz.vec=(int *)malloc(sizeof(int)*N);
+	if(!listviz.vec){
+        char name_vec[20];
+        sprintf(name_vec,"listviz.vec");
+        printMemAllocErrorMessage(name_vec);
+		exit(1);
+	}
 	ilistviz=(int *)malloc(sizeof(int)*N);
+	if(!ilistviz){
+        char name_vec[20];
+        sprintf(name_vec,"ilistviz");
+        printMemAllocErrorMessage(name_vec);
+		exit(1);
+	}
 	for(i=0; i<N; ++i){
 		ilistviz[i]=-1;
 	}
@@ -703,12 +713,16 @@ int chooseMigSite(int idm,int rmig){
 	}
 	prob=(double *)malloc(sizeof(double)*nmig);
 	if(!prob){
-		printf("It wasn't possible to allocate memory for vector prob on chooseMigSite().\n");
+        char name_vec[20];
+        sprintf(name_vec,"prob");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	which_host=(int *)malloc(sizeof(int)*nmig);
 	if(!which_host){
-		printf("It wasn't possible to allocate memory for vector which_host on chooseMigSite().\n");
+        char name_vec[20];
+        sprintf(name_vec,"which_host");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	
@@ -804,7 +818,9 @@ int hostMigrationDynamics(int dnumsteps,Event *mevent,Event *event){
 	nh=listh->usize;
 	listm=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listm){
-		printf("It was not possible to allocate memory for vector listm.\n");
+        char name_vec[20];
+        sprintf(name_vec,"listm");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	
@@ -884,12 +900,16 @@ void evolveHostCG(int dnumsteps,Event *event){
 	ne=N-nh;
 	listb=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listb){
-		printf("It was not possible to allocate memory for vector listb.\n");
+        char name_vec[20];
+        sprintf(name_vec,"listb");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	listd=(int *)malloc(sizeof(int)*dnumsteps);
 	if(!listd){
-		printf("It was not possible to allocate memory for vector listd.\n");
+        char name_vec[20];
+        sprintf(name_vec,"listd");
+        printMemAllocErrorMessage(name_vec);
 		exit(1);
 	}
 	nb=0;
@@ -1111,7 +1131,7 @@ void callSysDynamics(Event *event, Event *mevent){
 		
         /*---------Evolve Host Level----------------------*/
 
-        /*ajust host time step*/
+        /*adjust host time step*/
         setHostBDRates(event);
         setCumulativeRates(event);
         dnumsteps=adjustTimeStep(event->cprobE[event->sizeE-1]);
@@ -1134,7 +1154,7 @@ void callSysDynamics(Event *event, Event *mevent){
         int nm=hostMigrationDynamics(dnumsteps,mevent,event);
         
         freeVecsEvent(mevent);
-        /*reajust host time step if necessary (for the next BD events)*/
+        /*readjust host time step if necessary (for the next BD events)*/
         if(nm>0){
             cumulProb(event->sizeE,event->ratesE,event->cprobE);
             dnumsteps=adjustTimeStep(event->cprobE[event->sizeE-1]);
@@ -1151,11 +1171,9 @@ void callSysDynamics(Event *event, Event *mevent){
 		/*evolve microbial level*/
         evoBac(Dt_ref,stime->Tnow);
 
-		//update clock
+		/*update clock*/
         stime->Tnow+=Dt_ref;
-        /*reseting host time step*/
-    //    stime->dth=Dt_ref;
-		//if there are no more hosts, stop
+
 		if(nh==0)finish=1;
         }
 
