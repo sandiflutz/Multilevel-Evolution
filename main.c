@@ -44,11 +44,11 @@ int main(void){
 	int i;
 	for(i=0; i<SAMPLE; ++i){
         	openFiles_TM();
-		callSysDynamics(&event,&mevent);
-		closeFiles();
-		stime->Tnow=0.;
-		stime->saveT=0.;
-		setCI();
+            callSysDynamics(&event,&mevent);
+            closeFiles();
+            stime->Tnow=0.;
+            stime->saveT=0.;
+            setCI();
 	}
 	#endif
 	#ifdef SAVE_CONFIG	

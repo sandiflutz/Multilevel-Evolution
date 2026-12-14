@@ -491,6 +491,8 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
 
     if(host[id1]!=host[id2]){
         int k,idviz1,idviz2,idlk;
+        /*if h[idi] is 1, it was 0 before migration, so neighbors of idi have their rho_e decreased by 1/VIZ
+         *if it is 0 now, it was 1 before, so their rho_e increases by 1/VIZ*/
         double drhoe1=(double)(1-2*host[id1])/VIZ;//-1/VIZ or 1/VIZ
         double drhoe2=(double)(1-2*host[id2])/VIZ;
 
@@ -506,7 +508,7 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
                     event->ratesE[idlk]=setHBrate(idviz1,ra,rb);
                 }
             }else{//if id1 and id2 are neighboring sites
-                rho_e[id1]=rho_e[id1]+(host[id2]-host[id1])/(double)VIZ;
+                rho_e[id1]=rho_e[id1]+(host[id1]-host[id2])/(double)VIZ;
             }
             idviz2=neighbor[id2][k];
             if(idviz2!=id1){
@@ -519,7 +521,7 @@ void updateEmptySpacesAfterMig(int id1, int id2,Event *event){
                     event->ratesE[idlk]=setHBrate(idviz2,ra,rb);
                 }
             }else{
-                rho_e[id2]=rho_e[id2]+(host[id1]-host[id2])/(double)VIZ;
+                rho_e[id2]=rho_e[id2]+(host[id2]-host[id1])/(double)VIZ;
             }
         }
     }
@@ -1103,7 +1105,6 @@ void evolveHostSL(int dnumsteps,Event *event){
 *****************************************/
 void callSysDynamics(Event *event, Event *mevent){
     int nh,dnumsteps,finish=0;
-    double eps;
    
     stime->Tnow=0.;
     nh=listh->usize;
@@ -1116,13 +1117,12 @@ void callSysDynamics(Event *event, Event *mevent){
 
 	arehostvarsuptodate=1;
         
-    eps=Dt_ref;
     while((stime->Tnow<=stime->Tf)&&(finish==0)){
         #ifdef TMEAS
         timeMeasures();
         #endif
         #ifdef STEADY_STATE_MEAS
-        if((stime->Tnow>stime->saveT-eps)&&(stime->Tnow<stime->saveT+eps)){
+        if((stime->Tnow>stime->saveT-Dt_ref)&&(stime->Tnow<stime->saveT+Dt_ref)){
             addTimeAverages();
             displayOnScreen();
             stime->saveT=stime->Tnow+stime->tinterval;

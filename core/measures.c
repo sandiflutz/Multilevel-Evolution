@@ -96,16 +96,6 @@ void freeMemTM(void){
 		free(gfile);
 		gfile=NULL;
 	}
-	#ifdef DIFBACOMPxT
-	if(offcomp->vecf){
-		free(offcomp->vecf);
-		offcomp->vecf=NULL;
-	}
-        if(offcomp){
-		free(offcomp);
-		offcomp=NULL;
-	}
-	#endif
 
 	return;
 }
@@ -120,7 +110,7 @@ void openFiles_TM(void){
     
     id = (unsigned long)time(NULL);
     
-    dnl=200;
+    int dnl=200;
     int namelen=strlen(gfile->fname)+strlen(gfile->fdatapath)+dnl;
     int prefixlen=strlen(gfile->fname)+strlen(gfile->fdatapath)+100;
     
@@ -464,28 +454,29 @@ void createVecCostEqTimes(double ci,double cmax,double dc,double *cost_ttrans,do
 
     n=(int)((cmax-ci)/dc);
     c=ci;
+
     for(i=0; i<n; ++i){
         #if (NETWORK==0)//well-mixed
 		if(c<=0.07){
             cost_ttrans[i]=50000.;
             cost_twind[i]=20000.;
 		}else if(c<=0.10){
-            cost_ttrans[i]=100000.;
+            cost_ttrans[i]=150000.;
             cost_twind[i]=20000.;
 		}else{
-			cost_ttrans[i]=150000.;
+			cost_ttrans[i]=200000.;
             cost_twind[i]=20000.;
 		}
         #else
-        if(c<=0.07){
-            cost_ttrans[i]=45000.;
-            cost_twind[i]=10000.;
+        if(c<0.07){
+            cost_ttrans[i]=40000.;
+            cost_twind[i]=20000.;
         }else if(c<=0.10){
-            cost_ttrans[i]=45000.;
-            cost_twind[i]=55000.;
-		}else{
-            cost_ttrans[i]=60000.;
+            cost_ttrans[i]=50000.;
             cost_twind[i]=50000.;
+		}else{
+            cost_ttrans[i]=40000.;
+            cost_twind[i]=60000.;
 		}
         #endif
         c+=dc;
@@ -672,7 +663,7 @@ void averInvestmentXt(void){
 	
 	nh=listh->usize;
 	
-	#if (NETWORK>0)//square lattice
+	#if (NETWORK>0)//not the well-mixed
 	int nclusters;
 	double clsizestats[2],clwstats[2];
 	int *labels=NULL;
@@ -705,9 +696,12 @@ void averInvestmentXt(void){
 	maxclw->sizeCLF=clsize[maxclw->whichLBF];//size of the best cluster
 	/*storing data*/
     fprintf(gfile->file,"%f %f %f %d %f %f %d %f %f %f %d %f %f %f %f %f\n",stime->Tnow,mdaver->wsys,wcl[maxclw->whichLBF],clsize[maxclw->whichLBF],clwstats[0],clwstats[1],clsize[maxclsize.whichLB],wcl[maxclsize.whichLB],clsizestats[0],clsizestats[1],nh,mdaver->allmicr,mdaver->averhoe,spar->cost,spar->htrans,spar->mh);
-    #if (DISPLAY!=0)
-    printf("t=%f wsys=%f wb=%f clsizeb=%d <wcl>=%f stdwcl=%f maxclsize=%d wl=%f <clsize>=%f stdclsize=%f nh=%d ntot=%f <rho_e>=%f cost=%f ht=%f mh=%f dth=%f\n",stime->Tnow,mdaver->wsys,wcl[maxclw->whichLBF],clsize[maxclw->whichLBF],clwstats[0],clwstats[1],clsize[maxclsize.whichLB],wcl[maxclsize.whichLB],clsizestats[0],clsizestats[1],nh,mdaver->allmicr,mdaver->averhoe,spar->cost,spar->htrans,spar->mh,stime->dth);
-    #endif
+        #if (DISPLAY!=0)
+        printf("t=%f wsys=%f wb=%f clsizeb=%d <wcl>=%f stdwcl=%f maxclsize=%d wl=%f <clsize>=%f stdclsize=%f nh=%d ntot=%f <rho_e>=%f cost=%f ht=%f mh=%f dth=%f\n",stime->Tnow,mdaver->wsys,wcl[maxclw->whichLBF],clsize[maxclw->whichLBF],clwstats[0],clwstats[1],clsize[maxclsize.whichLB],wcl[maxclsize.whichLB],clsizestats[0],clsizestats[1],nh,mdaver->allmicr,mdaver->averhoe,spar->cost,spar->htrans,spar->mh,stime->dth);
+        #endif
+
+
+    /**freeing allocated memory*/
 	if(labels){
 		free(labels);
 		labels=NULL;
@@ -724,7 +718,8 @@ void averInvestmentXt(void){
 		free(maxclw);
 		maxclw=NULL;
 	}
-	#else
+
+	#else//well-mixed
 	if(stime->Tnow==0.){
 		fprintf(gfile->file,"#1:t 2:<w> 3:nh/N 4:cost 5:ht 6:rh\n");
         #if (DISPLAY!=0)

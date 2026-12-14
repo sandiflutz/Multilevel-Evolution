@@ -96,7 +96,7 @@ void allocateMemory(void){
 	stime->Tnow=0.;//current time
 	stime->transtime=Ttrans;//transient time
 	stime->timewindow=Twin;//time window for measures
-    stime->tinterval=max(Dt_ref,(Twin/(double)TSAMPLE));
+    stime->tinterval=max((Twin/(double)TSAMPLE),Dt_ref);
 	stime->Tf=stime->transtime+(double)TSAMPLE*stime->tinterval;//final time
 	stime->dth=Dt_ref;//time interval for the microbial level (fixed)
 
@@ -349,9 +349,12 @@ void initialStateNormD(void){
 * 	randomly distributed					                    *
 *****************************************************************/
 void initialStateCentralCluster(void){
-	int i,j,id,imax,pos,viz,nintrud,nh=0,ne=0;
+	int i,j,id,imax,pos,nintrud,nh=0,ne=0;
 	int x0,y0,xr,yr,xf,yf,r,radius;
     double p_oc,da,anglerad,angle;
+    #if (NETWORK>0)
+    int viz;
+    #endif
 
 	radius=R_CCL;
 

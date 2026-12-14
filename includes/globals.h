@@ -24,7 +24,7 @@
     #define LONG_RANGE_MIG              0               /*Turn On of Off long-migration events (to increase efficiency)*/   
 #endif
         
-#define MIGRATION_TYPE                  3               /*0:homogeneous throughout the system;1:depends on local crowdedness; 2: depends on host's investment; 3: local crowdedness and host's investment*/
+#define MIGRATION_TYPE                  0              /*0:homogeneous throughout the system;1:depends on local crowdedness; 2: depends on host's investment; 3: local crowdedness and host's investment*/
 #define Mh                              1.              /*host migration coeficient (>=0.): if Mh=0., there is no host migration*/
 #define Plr                             0.              /*fraction of host long-range migrat of choosing a long range migration jump, ignoring migration distance, for host migration*/
 
